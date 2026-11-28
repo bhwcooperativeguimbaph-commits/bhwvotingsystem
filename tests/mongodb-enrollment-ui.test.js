@@ -3,10 +3,12 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const html=fs.readFileSync(path.join(__dirname,'..','public/mongo-enrollment-preview.html'),'utf8');
-for(const id of ['firstName','lastName','area','address','birthdate','barangay']){
+for(const id of ['firstName','lastName','address','birthdate','barangay']){
  assert.match(html,new RegExp('<(?:input|select) id="'+id+'"[^>]*required'),
    'Missing required registration control: '+id);
 }
+for(const area of ['Area 1','Area 2','Area 3'])assert.ok(html.includes('name="memberArea" value="'+area+'" required'));
+assert.match(html,/Invalid Area/);
 assert.match(html,/<input id="middleName"[^>]*>/);
 assert.doesNotMatch(html,/<input id="middleName"[^>]*required/,'Middle name must remain optional');
 for(const id of ['region','province','city']){
