@@ -51,7 +51,7 @@
  by('refreshOverview').insertAdjacentElement('beforebegin',tableBox);
  function populateTable(id,items,key){
   const holder=by(id);holder.replaceChildren();
-  const values=items.length?items:[{[key]:'No reportable votes',count:'—'}];
+  const values=items.length?items:[{[key]:'No votes recorded',count:'—'}];
   for(const item of values){
    const tr=document.createElement('tr');
    for(const value of [item[key],String(item.count)]){
