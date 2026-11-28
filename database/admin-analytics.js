@@ -17,9 +17,9 @@ async function getAdminAnalytics(db){
  const areaCounts=await db.collection('voterParticipation').aggregate([
   {$match:{electionId,status:'Valid'}},
   {$lookup:{from:'members',localField:'memberId',foreignField:'memberId',as:'member'}},
-  {$unwind:'$member'},
-  {$group:{_id:'$member.area',count:{$sum:1}}},
-  {$match:{count:{$gte:3}}},
+  {$unwind:{path:'$member',preserveNullAndEmptyArrays:true}},
+  {$group:{_id:{$ifNull:['$areaAtVote','$member.area']},count:{$sum:1}}},
+  {$match:{count:{$gte:1}}},
   {$sort:{count:-1}},{$limit:12}
  ]).toArray();
  const cast=await db.collection('voterParticipation').countDocuments({electionId,status:'Valid'});
@@ -28,6 +28,6 @@ async function getAdminAnalytics(db){
   endTime:election.endTime,eligibleMembers:eligible},
   ballotsCast:cast,turnoutPercent:eligible>0?Math.round(cast/eligible*10000)/100:0,
   daily:daily.map(x=>({date:x._id,count:x.count})),
-  areas:areaCounts.filter(x=>typeof x._id==='string').map(x=>({area:x._id,count:x.count}))};
+  areas:areaCounts.filter(x=>typeof x._id==='string'&&x._id.trim()&&Number.isInteger(x.count)&&x.count>=1).map(x=>({area:x._id,count:x.count}))};
 }
 module.exports={getAdminAnalytics};
