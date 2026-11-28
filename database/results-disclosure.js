@@ -7,7 +7,7 @@ const {decryptBallot}=require('./ballot-crypto');
 const {validateBallot}=require('./ballot-validation');
 async function discloseElectionResults(connection,{electionId,shares,now=new Date(),operatorId}){
  if(!/^ELEC-[0-9a-f-]{36}$/i.test(electionId||'')||
-    !Array.isArray(shares)||shares.length!==2||!(now instanceof Date))
+    !Array.isArray(shares)||![1,2].includes(shares.length)||!(now instanceof Date))
   throw Object.assign(new Error('Invalid disclosure request'),{code:'INVALID_DISCLOSURE'});
  const {db,client}=connection;
  const session=client.startSession();
@@ -33,8 +33,9 @@ async function discloseElectionResults(connection,{electionId,shares,now=new Dat
    // delivery-receipt confirmation is NOT a condition for decryption.
    const custodians=await db.collection('keyCustodians').find(
     {electionId},{session,sort:{shareIndex:1}}).toArray();
-   if(custodians.length!==2||custodians[0].shareIndex!==1||custodians[1].shareIndex!==2)
-    throw Object.assign(new Error('Two custodian shares were not issued'),{code:'KEYS_NOT_READY'});
+   const required=election.sealedPrivateKey?.version===4?1:2;
+   if(custodians.length!==required||custodians.some((c,i)=>c.shareIndex!==i+1))
+    throw Object.assign(new Error('Required custodian phrases were not issued'),{code:'KEYS_NOT_READY'});
    let privatePem;
    try{privatePem=reconstructElectionPrivateKey(election.ballotPublicKeyPem,shares,custodians.map(c=>c.shareHash),election.sealedPrivateKey)}
    catch(_){throw Object.assign(new Error('Custodian shares invalid'),{code:'INVALID_SHARES'})}
