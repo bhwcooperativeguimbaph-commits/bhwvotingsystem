@@ -40,21 +40,14 @@ small{color:#52657a;display:block}
 }
 .embedded-registration #successDialog[open]{max-width:440px}
 .embedded-registration #captureDialog::backdrop,.embedded-registration #successDialog::backdrop,.embedded-registration #areaDialog::backdrop{display:none}
-</style><header class="portal-top enrollment-header"><a class="portal-brand" href="/"><span class="portal-emblem" aria-hidden="true"><img src="/assets/logo.svg" alt="" width="40" height="40"></span><span>BHW Guimba Voting System<small>Member registration</small></span></a></header>
+ #areaChoices{border:1px solid #c6dfca;border-radius:10px;padding:12px;margin:14px 0}#areaChoices .area-option{display:inline-flex;align-items:center;gap:8px;margin:8px 18px 8px 0}#areaChoices input[type=radio]{width:auto;min-height:0;accent-color:#137b3d}</style><header class="portal-top enrollment-header"><a class="portal-brand" href="/"><span class="portal-emblem" aria-hidden="true"><img src="/assets/logo.svg" alt="" width="40" height="40"></span><span>BHW Guimba Voting System<small>Member registration</small></span></a></header>
 
 <h1>Member registration</h1><p id="enrollmentIntro">Complete the member's information, then capture their face to register.</p>
 <form id="register">
 <label>First name <input id="firstName" pattern="[\p{L}\p{M} .’'\-]+" title="Letters only; spaces and name punctuation are allowed" required maxlength="60" autocomplete="off" placeholder="Required"></label>
 <label>Middle name <small>(optional)</small><input id="middleName" pattern="[\p{L}\p{M} .’'\-]+" title="Letters only; spaces and name punctuation are allowed" maxlength="60" autocomplete="off" placeholder="Optional"></label>
 <label>Last name <input id="lastName" pattern="[\p{L}\p{M} .’'\-]+" title="Letters only; spaces and name punctuation are allowed" required maxlength="60" autocomplete="off" placeholder="Required"></label>
-<label>Area <select id="area" required><option value="">Select area</option></select></label><button id="addArea" type="button" class="ghost">+ Add area</button><p id="areaStatus" role="status" aria-live="polite"></p>
-<dialog id="areaDialog" aria-labelledby="areaDialogTitle">
- <h2 id="areaDialogTitle">Add a member area</h2>
- <label>Area name<input id="areaName" type="text" maxlength="100" autocomplete="off" placeholder="Enter area"></label>
- <p id="areaDialogStatus" role="alert" aria-live="polite"></p>
- <button id="saveArea" type="button">Save area</button>
- <button id="cancelArea" type="button" class="ghost">Cancel</button>
-</dialog>
+<fieldset id="areaChoices"><legend>Area (required)</legend><input type="hidden" id="area" value=""><label class="area-option"><input type="radio" name="memberArea" value="Area 1" required> Area 1</label><label class="area-option"><input type="radio" name="memberArea" value="Area 2" required> Area 2</label><label class="area-option"><input type="radio" name="memberArea" value="Area 3" required> Area 3</label><p id="areaStatus" role="alert" aria-live="polite"></p></fieldset>
 <label>Date of birth (18 years old or above)<input id="birthdate" required type="date" aria-describedby="ageHelp"></label>
 <p id="ageHelp" class="age-help" role="status" aria-live="polite"></p>
 <label>Gender<select id="gender" required><option value="">Select gender</option><option value="Male">Male</option><option value="Female">Female</option></select></label>
@@ -152,32 +145,15 @@ async function geography(){
  const c=fill('city',await api('/api/geo/cities/'+encodeURIComponent(p)));
  fill('barangay',await api('/api/geo/barangays/'+encodeURIComponent(c)),{placeholder:true});
 }
-async function loadAreas(selected=''){
- try{const data=await api('/api/admin/areas'),field=by('area');field.replaceChildren();
-  const blank=document.createElement('option');blank.value='';blank.textContent='Select area';field.appendChild(blank);
-  for(const name of data.areas||[]){const o=document.createElement('option');o.value=name;o.textContent=name;field.appendChild(o)}
-  field.value=selected||'';
- }catch(e){by('areaStatus').textContent=e.message}
+const areaOptions=[...document.querySelectorAll('input[name="memberArea"]')];
+function validateAreaChoice(){
+ const selected=areaOptions.find(x=>x.checked)?.value;
+ const valid=['Area 1','Area 2','Area 3'].includes(selected);
+ by('area').value=valid?selected:'';
+ by('areaStatus').textContent=valid?'':'Invalid Area';
+ return valid;
 }
-by('addArea').onclick=()=>{
- by('areaName').value='';by('areaDialogStatus').textContent='';
- openRegistrationDialog('areaDialog');
-};
-by('cancelArea').onclick=()=>by('areaDialog').close();
-by('saveArea').onclick=async()=>{
- const name=by('areaName').value.trim();
- if(!name){by('areaDialogStatus').textContent='Enter an area name.';return}
- by('saveArea').disabled=true;
- try{
-  const result=await api('/api/admin/areas',{method:'POST',
-   headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});
-  await loadAreas(result.area.name);
-  by('areaDialog').close();
-  by('areaStatus').textContent='Area added.';
- }catch(e){by('areaDialogStatus').textContent=e.message||'Could not add area'}
- finally{by('saveArea').disabled=false}
-};
-loadAreas();
+areaOptions.forEach(x=>x.addEventListener('change',validateAreaChoice));
 const dateText=date=>[
  date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),
  String(date.getDate()).padStart(2,'0')
@@ -233,8 +209,8 @@ by('openCapture').onclick=()=>{
    by('status').textContent='Explicit biometric replacement consent is required.';return;
   }
  }else{
-  if(!validateAge())return;
-  for(const id of ['firstName','lastName','area','address']){
+  if(!validateAge()||!validateAreaChoice())return;
+  for(const id of ['firstName','lastName','address']){
    const field=by(id);field.setCustomValidity(field.value.trim()?'':'This field is required.');
   }
   if(!by('register').reportValidity())return;
@@ -284,8 +260,8 @@ function capturePortrait(){
 }
 by('enroll').onclick=async()=>{
  if(busy||!started)return;
- if(!replacementMode&&!validateAge())return;
- for(const id of replacementMode?[]:['firstName','lastName','area','address']){
+ if(!replacementMode&&(!validateAge()||!validateAreaChoice()))return;
+ for(const id of replacementMode?[]:['firstName','lastName','address']){
   const field=by(id);
   field.setCustomValidity(field.value.trim()?'':'This field is required.');
  }
