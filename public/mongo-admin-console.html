@@ -182,10 +182,10 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eff3f8;border-radius
  <div id="wizardReview" aria-live="polite"></div>
  <div class="wizard-key-custodians" id="wizardCustodians">
   <h3>Key custodians</h3>
-  <p>Enter two different email addresses. Each custodian receives a separate, 12-word recovery phrase after election creation. Both phrases are needed only to publish results.</p>
+  <p>Enter one custodian email. The private 12-word recovery phrase is required to publish results after voting ends.</p>
   <div class="cols">
    <label>Custodian 1 email<input id="wizardCustodian1" type="email" autocomplete="off" maxlength="254" placeholder="First custodian email" required></label>
-   <label>Custodian 2 email<input id="wizardCustodian2" type="email" autocomplete="off" maxlength="254" placeholder="Second custodian email" required></label>
+   
   </div>
   <p class="warning">Issuing shares freezes eligibility and candidate changes. Lost shares cannot be retrieved.</p>
  </div>
@@ -217,10 +217,10 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eff3f8;border-radius
   <button id="saveCandidateEdit" type="button">Save candidate</button>
  </div>
 </dialog>
-<section id="keyProvisionSection" hidden><h2>Assign two election key custodians</h2>
+<section id="keyProvisionSection" hidden><h2>Assign election key custodian</h2>
 <label>Election ID<input id="keyElection" placeholder="ELEC-..."></label>
-<div class="cols"><label>Custodian 1 email<input id="email1" type="email"></label><label>Custodian 2 email<input id="email2" type="email"></label></div>
-<small>Two different recipients are mandatory. Brevo accepts the two 12-word custody phrases separately. Optional receipt confirmation is available at <a href="/custodian-confirm">Custodian confirmation</a>.</small>
+<div class="cols"><label>Custodian 1 email<input id="email1" type="email"></label></div>
+<small>One recipient receives the private 12-word recovery phrase. Optional receipt confirmation is available at <a href="/custodian-confirm">Custodian confirmation</a>.</small>
 <p class="warning">Final review: sending key shares freezes the eligible voter count and locks all candidate additions, edits and removals. A lost share cannot be recovered from the database. Verify both recipient addresses carefully.</p>
 <button id="provision">Send custodian shares</button><pre id="provisionResult">Not provisioned</pre>
 <button id="checkCustodianStatus" class="ghost" type="button">Check delivery and custodian confirmations</button>
@@ -965,13 +965,9 @@ by('wizardNext').onclick=async()=>{
 let createdElectionId=null;
 by('create').onclick=async()=>{
  if(wizardStep!==4)return;
- const first=by('wizardCustodian1'),second=by('wizardCustodian2');
- const emails=[first.value.trim().toLowerCase(),second.value.trim().toLowerCase()];
- first.value=emails[0];second.value=emails[1];
- for(const element of [first,second]){if(!element.reportValidity())return}
- if(emails[0]===emails[1]){
-  by('wizardError').textContent='Enter two different custodian email addresses.';return;
- }
+ const first=by('wizardCustodian1');
+ const emails=[first.value.trim().toLowerCase()];first.value=emails[0];
+ if(!first.reportValidity())return;
  let payload;
  try{
   refreshElectionDateLimits();
@@ -980,15 +976,15 @@ by('create').onclick=async()=>{
    throw Error('The election schedule must start in the future and end after it starts.');
   const session=await call('/api/session');
   if(!session.success||session.role!=='superadmin')
-   throw Error('A Super Admin session is required to issue the two private key shares.');
+   throw Error('A Super Admin session is required to issue the private recovery phrase.');
   payload={title:by('title').value.trim(),description:by('electionDescription').value.trim(),
    startTime:start,endTime:end,
    config:electionDraft.positions.map(({title,maxVotes,candidates})=>({title,maxVotes,candidates}))};
   if(!payload.config.length)throw Error('At least one position is required');
  }catch(e){by('wizardError').textContent=e.message;return}
  const description=createdElectionId?
-  'Retry issuing key shares to the two recipients for election '+createdElectionId+'?':
-  'Create this election, then send one private key share to EACH listed custodian? Sending shares freezes voter eligibility and candidate edits. Lost shares cannot be recovered.';
+  'Retry issuing key shares to the custodian for election '+createdElectionId+'?':
+  'Create this election, then send the private recovery phrase to the custodian? Sending shares freezes voter eligibility and candidate edits. Lost shares cannot be recovered.';
  if(!await BHWDialog.confirm(description))return;
  const submit=by('create');submit.disabled=true;by('wizardError').textContent='Saving election and verifying custodian delivery…';
  try{
@@ -1002,7 +998,7 @@ by('create').onclick=async()=>{
   const issued=await call('/api/admin/elections/'+encodeURIComponent(createdElectionId)+
    '/provision-keys','POST',{emails});
   if(!issued.success)throw Error(issued.message||'Key delivery could not be completed');
-  by('wizardError').textContent='Election created and private recovery phrases issued. Voting may begin on schedule once encryption is ready; results require both custodians’ phrases.';
+  by('wizardError').textContent='Election created and private recovery phrases issued. Voting may begin on schedule once encryption is ready; results require the issued recovery phrase.';
   submit.textContent='Election and custodian invitations saved';
   await refreshOverview();
   await showLifecycle();
@@ -1123,13 +1119,11 @@ async function showCustodianStatus(){
 by('checkCustodianStatus').onclick=showCustodianStatus;
 by('provision').onclick=async()=>{
  const id=by('keyElection').value.trim();
- const emails=[by('email1').value.trim().toLowerCase(),by('email2').value.trim().toLowerCase()];
- if(!/^ELEC-[0-9a-f-]{36}$/i.test(id)||emails.some(v=>!/^\\S+@\\S+\\.\\S+$/.test(v))||
-  emails[0]===emails[1]){
-  by('provisionResult').textContent='Select an election and two different valid custodian email addresses.';return;
+ const emails=[by('email1').value.trim().toLowerCase()];
+ if(!/^ELEC-[0-9a-f-]{36}$/i.test(id)||emails.some(v=>!/^\\S+@\\S+\\.\\S+$/.test(v))){
+  by('provisionResult').textContent='Select an election and one valid custodian email address.';return;
  }
- const caution='Confirm separate key delivery to:\\n1. '+emails[0]+'\\n2. '+emails[1]+
-  '\\n\\nThis freezes voter eligibility and candidate configuration. Lost shares cannot be retrieved from this system. Proceed only when both custodians are ready to receive their private shares.';
+ const caution='Send the private recovery phrase to '+emails[0]+'? This freezes eligibility and candidate configuration. Lost phrases cannot be recovered.';
  if(!await BHWDialog.confirm(caution))return;
  const button=by('provision');button.disabled=true;
  try{
@@ -1144,7 +1138,7 @@ by('provision').onclick=async()=>{
 };
 by('turnout').onclick=()=>action('turnoutResult',()=>call('/api/admin/turnout/'+encodeURIComponent(by('turnoutId').value)));
 by('disclose').onclick=async()=>{
- const shares=[by('share1').value.trim(),by('share2').value.trim()];
+ const shares=[by('share1').value.trim(),by('share2').value.trim()].filter(Boolean);
  await action('discloseResult',()=>call('/api/admin/elections/'+encodeURIComponent(by('reportId').value)+'/disclose-results','POST',{shares}));
  by('share1').value='';by('share2').value='';
 };
