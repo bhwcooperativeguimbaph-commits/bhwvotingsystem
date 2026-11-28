@@ -22,10 +22,11 @@ assert.match(html,/by\('memberHome'\)\.classList\.remove\('hidden'\)/);
 assert.match(html,/by\('readyToVote'\)\.onclick=/);
 assert.match(html,/by\('confirmVote'\)\.showModal\(\)/);
 assert.match(html,/by\('voteSuccess'\)\.showModal\(\)/);
-assert.match(html,/window\.downloadReceipt\?\.\(\)/);
+assert.match(html,/by\('downloadReceipt'\)\.onclick=\(\)=>window\.downloadReceipt\?\.\(\)/);
+assert.equal((html.match(/window\.downloadReceipt\?\.\(\)/g)||[]).length,1,'Receipt must download only on user click');
 assert.match(html,/by\('notificationBell'\)\.onclick=/);
 assert.match(html,/Mark as read/);
-assert.match(html,/const session=await request\('\/api\/session'\)/,
+assert.match(html,/const session=await request\('\/api\/session\?role=member'\)/,
  'Uncertain network response must check whether a vote was already accepted');
 assert.ok(server.includes("app.get('/api/member/profile'"),
  'Member profile and consented portrait endpoint missing');
