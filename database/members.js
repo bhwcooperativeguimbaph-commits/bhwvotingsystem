@@ -31,6 +31,9 @@ function validateMember(input,{now=new Date()}={}){
   name=normalizeName(input?.fullName);
  }
  if(!name||name.length>100)throw new TypeError('Valid member name required');
+ const validName=/^[\p{L}\p{M} .’'\-]+$/u;
+ if(!(hasStructuredNames?[firstName,middleName,lastName].filter(Boolean):[name]).every(value=>validName.test(value)&&/\p{L}/u.test(value)))
+  throw new TypeError('Name must contain letters only (spaces and name punctuation are allowed)');
  const area=normalizeName(input?.area);
  if(!area||area.length>100)throw new TypeError('Membership area is required');
  const loc=input?.location;
