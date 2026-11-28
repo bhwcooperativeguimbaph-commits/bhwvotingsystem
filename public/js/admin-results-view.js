@@ -14,11 +14,11 @@
   <p id="simpleResultsStatus" role="status" aria-live="polite">Select an election to continue.</p>
   <div id="simpleFinalization" hidden>
    <h3>Unlock finished election results</h3>
-   <p>After the election ends, enter the two different private custody phrases or legacy shares, in either order.
+   <p>After the election ends, enter the issued recovery phrase. Historical elections require both legacy shares, in either order.
       This will publish the results permanently and notify members once. Confirming emailed delivery beforehand is optional.</p>
    <div class="cols">
     <label>First custodian phrase or legacy share<textarea id="simpleShare1" rows="3" spellcheck="false" autocomplete="off" placeholder="Paste any one 12-word phrase or older token"></textarea></label>
-    <label>Second custodian phrase or legacy share<textarea id="simpleShare2" rows="3" spellcheck="false" autocomplete="off" placeholder="Paste the other distinct share; either order is accepted"></textarea></label>
+    <label>Second phrase (historical elections only)<textarea id="simpleShare2" rows="3" spellcheck="false" autocomplete="off" placeholder="Paste the other distinct share; either order is accepted"></textarea></label>
    </div>
    <button id="simpleFinalize" type="button">Unlock and publish results</button>
   </div>
@@ -116,7 +116,7 @@
   }else if(closed){
    by('simpleFinalization').hidden=!superAdmin;
    if(!superAdmin)say('Voting has ended. Waiting for Super Admin to publish results.');
-   else say('Voting has ended. Enter both distinct custodian shares to publish results. Prior email-receipt confirmation is optional.');
+   else say('Voting has ended. Enter the required custodian phrase or historical pair to publish results. Prior email-receipt confirmation is optional.');
   }else say('Election is still running. Results unlock only after the scheduled end.');
  }
  async function refresh(){
@@ -145,11 +145,11 @@
  by('simpleRefresh').onclick=refresh;
  by('simpleFinalize').onclick=async()=>{
   const first=by('simpleShare1'),second=by('simpleShare2');
-  const shares=[first.value.trim(),second.value.trim()];
-  if(!shares[0]||!shares[1]){
-   await window.BHWDialog.notice('Both private custodian shares are required.','Missing key shares');return;
+  const shares=[first.value.trim(),second.value.trim()].filter(Boolean);
+  if(!shares.length){
+   await window.BHWDialog.notice('Enter the issued recovery phrase.','Missing key shares');return;
   }
-  if(shares[0].trim().toLowerCase().replace(/\s+/g,' ')===shares[1].trim().toLowerCase().replace(/\s+/g,' ')){
+  if(shares.length===2&&shares[0].trim().toLowerCase().replace(/\s+/g,' ')===shares[1].trim().toLowerCase().replace(/\s+/g,' ')){
    await window.BHWDialog.notice('Enter two different custodians’ shares, not the same share twice.','Duplicate key share');return;
   }
   if(!await window.BHWDialog.confirm('Publish this finished election permanently? Every member will receive one results notification.','Publish election results'))return;
