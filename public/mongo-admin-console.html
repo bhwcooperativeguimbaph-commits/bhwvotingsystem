@@ -103,7 +103,7 @@ body.bhw-admin .admin-main input:focus-visible,body.bhw-admin .admin-main select
 @media(max-width:720px){body.bhw-admin>.admin-brand-header{padding:12px 15px!important;min-height:64px}body.bhw-admin .admin-header-tag{display:none}body.bhw-admin .admin-workspace{display:block!important}body.bhw-admin .admin-main{padding:16px!important}body.bhw-admin .admin-sidebar{position:relative!important;height:auto!important}body.bhw-admin .admin-view>section{padding:16px!important}body.bhw-admin .admin-brand-header .portal-brand{font-size:15px}body.bhw-admin .admin-view .portal-meta>div{min-width:0}body.bhw-admin .snapshot-metrics{display:grid;grid-template-columns:1fr}body.bhw-admin .admin-toolbar{align-items:flex-start}}
 @media(max-width:360px){body.bhw-admin #adminDashboard>.portal-meta{grid-template-columns:1fr}}
 </style>
-<body class="bhw-admin"><header class="portal-top admin-brand-header"><a class="portal-brand" href="/"><span class="portal-emblem" aria-hidden="true"><img src="/assets/logo.svg?v=20261128-seal" alt="" width="40" height="40"></span><span>BHW Guimba Voting System<small>Administration</small></span></a><span class="admin-header-tag">COOPERATIVE ELECTION MANAGEMENT</span></header><div class="admin-workspace">
+<body class="bhw-admin"><header class="portal-top admin-brand-header"><a class="portal-brand" href="/"><span class="portal-emblem" aria-hidden="true"><img src="/assets/logo.svg?v=20261128-seal" alt="" width="40" height="40"></span><span>BHW Guimba Voting System<small>Administration</small></span></a><span class="admin-header-tag" id="adminEnvironmentLabel">COOPERATIVE ELECTION MANAGEMENT</span></header><div class="admin-workspace">
 <aside class="admin-sidebar" id="adminSidebar" aria-label="Administration sections">
  <div class="sidebar-caption">ADMIN PORTAL <small>MANAGEMENT</small></div>
  <nav class="sidebar-links" aria-label="Administrative navigation">
@@ -140,11 +140,11 @@ body.bhw-admin .admin-main input:focus-visible,body.bhw-admin .admin-main select
   <div><small>Eligible members</small><strong id="currentEligible">—</strong></div>
   <div><small>Voter turnout</small><strong id="currentTurnout">—</strong></div>
  </div>
- <p id="submissionReadiness" role="status" aria-live="polite" style="padding:10px 12px;border:1px solid #d3e5d7;border-radius:9px;background:#fff;font-size:13px">Checking ballot submission readiness…</p><p id="turnoutExplanation" class="snapshot-note" role="status" aria-live="polite">Checking the election's recorded participation and eligibility snapshot.</p>
+ <p id="submissionReadiness" role="status" aria-live="polite" style="padding:10px 12px;border:1px solid #d3e5d7;border-radius:9px;background:#fff;font-size:13px">Checking voting status…</p><p id="turnoutExplanation" class="snapshot-note" role="status" aria-live="polite">Checking voter turnout…</p>
 </div>
 <div class="analytics-grid">
  <article class="analytics-card"><div class="analytics-card-title"><h3>Votes by day</h3><small>Number of votes recorded each day</small></div>
- <div id="participationChart" class="chart-bars" role="img" aria-label="Accepted ballots by day">No election data yet.</div></article>
+ <div id="participationChart" class="chart-bars" role="img" aria-label="Votes by day">No election data yet.</div></article>
  <article class="analytics-card"><div class="analytics-card-title"><h3>Votes by area</h3><small>Recorded ballots per area, starting from one vote</small></div>
  <div id="areaChart" class="area-chart" role="img" aria-label="Area turnout">Awaiting eligible turnout.</div></article>
 </div>
@@ -164,7 +164,7 @@ body.bhw-admin .admin-main input:focus-visible,body.bhw-admin .admin-main select
 <p id="lifecycleStatus" role="status" aria-live="polite">No election selected.</p>
 <div class="portal-meta" style="margin:0">
 <div><small>Key custody</small><strong id="lifeCustody">—</strong></div>
-<div><small>Eligible voters (frozen)</small><strong id="lifeEligible">—</strong></div>
+<div><small>Eligible voters</small><strong id="lifeEligible">—</strong></div>
 <div><small>Recorded ballots</small><strong id="lifeBallots">—</strong></div>
 </div>
 <p id="lifecycleAction" class="warning"></p>
@@ -262,11 +262,11 @@ body.bhw-admin .admin-main input:focus-visible,body.bhw-admin .admin-main select
 <div id="candidateList" aria-live="polite"></div>
 <div class="cols"><label>Position<select id="candidatePosition"><option value="">Choose election position</option></select></label>
 <label>New candidate name<input id="candidateName" maxlength="100"></label></div><label>Candidate image (optional JPG/PNG; resized in browser)<input id="candidatePhoto" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png"></label>
-<small>Candidate editing locks when custodians begin key provisioning. JPG/PNG photo uploads are available before that point.</small>
+<small>Candidate details can be edited before the election is secured. Upload JPG or PNG photos.</small>
 <button id="addCandidate">Add candidate</button><pre id="candidateResult">Not changed</pre></section>
 <dialog id="candidateEditDialog" aria-labelledby="candidateEditTitle">
  <h2 id="candidateEditTitle">Edit candidate</h2>
- <p>Only allowed before election key provisioning begins. An existing photo is preserved unless replaced.</p>
+ <p>You can edit candidates before the election is secured. Existing photos stay unless replaced.</p>
  <p id="candidateEditContext"></p>
  <label>Candidate name<input id="editCandidateName" required maxlength="100" autocomplete="off"></label>
  <label>Replace photo (optional JPG or PNG, under 500 KB after resizing)
@@ -327,7 +327,7 @@ function renderBarChart(elementId,items,labelKey){
   const wrapper=document.createElement('div');wrapper.className='chart-bar-item';
   const bar=document.createElement('div');bar.className='chart-bar';
   bar.style.height=Math.max(5,Math.round(item.count/max*130))+'px';
-  bar.title=(item[labelKey]||'')+' — '+item.count+' accepted ballots';
+  bar.title=(item[labelKey]||'')+' — '+item.count+' votes';
   const label=document.createElement('small');label.textContent=item[labelKey]||'';
   const count=document.createElement('strong');count.textContent=String(item.count);
   wrapper.append(count,bar,label);root.appendChild(wrapper);
@@ -339,9 +339,9 @@ async function refreshAnalytics(){
   const readiness=await call('/api/election-info');
   if(readiness?.active===true){
    const now=Date.now();
-   updateReadiness(readiness.voteSubmissionEnabled!==true?'Ballot submissions disabled by server configuration. An active election alone does not authorize voting.':readiness.encryptionReady!==true?'Ballot submissions waiting for election encryption setup.':!readiness.config?.length?'Ballot submissions waiting for candidate configuration.':now<new Date(readiness.startTime).getTime()?'Voting has not started yet.':now>=new Date(readiness.endTime).getTime()?'Voting has ended.':'Ballot submission enabled for isolated synthetic testing; individual eligibility still applies.');
-  }else updateReadiness(readiness?.active===false&&!readiness.error?'No active election.':'Could not verify ballot submission readiness.');
- }catch(_){updateReadiness('Could not verify ballot submission readiness.');}
+   updateReadiness(readiness.voteSubmissionEnabled!==true?'Voting is unavailable.':readiness.encryptionReady!==true?'Voting is waiting for election setup.':!readiness.config?.length?'Please add candidates before voting opens.':now<new Date(readiness.startTime).getTime()?'Voting has not started yet.':now>=new Date(readiness.endTime).getTime()?'Voting has ended.':'Voting is open.');
+  }else updateReadiness(readiness?.active===false&&!readiness.error?'No active election.':'Could not check voting status.');
+ }catch(_){updateReadiness('Could not check voting status.');}
  try{
   const result=await call('/api/admin/analytics');
   if(!result.success)throw Error(result.message||'Analytics unavailable');
@@ -350,19 +350,19 @@ async function refreshAnalytics(){
   by('currentElectionTitle').textContent=election?.title||'No active election';
   by('currentElectionStatus').textContent=election?.status||'No active election';
   by('currentBallots').textContent=election?String(result.ballotsCast??0):'—';
-  by('currentEligible').textContent=Number.isInteger(eligible)&&eligible>=0?String(eligible):'Not frozen';
+  by('currentEligible').textContent=Number.isInteger(eligible)&&eligible>=0?String(eligible):'Not set';
   if(!election){
    by('currentTurnout').textContent='—';
    by('turnoutExplanation').textContent='There is no active election. Historical results remain available under Election results & reports.';
   }else if(!Number.isInteger(eligible)||eligible<0){
    by('currentTurnout').textContent='Pending';
-   by('turnoutExplanation').textContent='Turnout is unavailable until the electorate is frozen during key provisioning.';
+   by('turnoutExplanation').textContent='The voter list is not yet confirmed.';
   }else if(eligible===0){
    by('currentTurnout').textContent='N/A';
-   by('turnoutExplanation').textContent='The frozen roster contains no eligible voters; a percentage would be misleading.';
+   by('turnoutExplanation').textContent='No eligible voters yet.';
   }else{
    by('currentTurnout').textContent=Number(result.turnoutPercent).toFixed(2)+'%';
-   by('turnoutExplanation').textContent='Based on '+String(result.ballotsCast??0)+' accepted ballots out of '+eligible+' frozen eligible voters.';
+   by('turnoutExplanation').textContent=String(result.ballotsCast??0)+' of '+eligible+' eligible voters have voted.';
   }
   renderBarChart('participationChart',result.daily||[],'date');
   const area=by('areaChart');area.replaceChildren();
@@ -469,8 +469,8 @@ async function refreshOverview(){
    const eligible=Number.isInteger(e.eligibleMembers)?e.eligibleMembers:null;
    const pct=eligible===null?'Pending roster freeze':eligible===0?'N/A (no eligible voters)':
     Number(e.turnoutPercent).toFixed(2)+'%';
-   stats.textContent='Status: '+e.status+' · Accepted ballots: '+e.ballotsCast+
-    ' · Frozen eligible: '+(eligible===null?'Not frozen':eligible)+' · Turnout: '+pct;
+   stats.textContent='Status: '+e.status+' · Votes: '+e.ballotsCast+
+    ' · Eligible voters: '+(eligible===null?'Not set':eligible)+' · Turnout: '+pct;
    const actions=document.createElement('div');actions.className='history-actions';
    const button=document.createElement('button');
    button.type='button';button.textContent='Inspect / manage';button.className='ghost';
@@ -503,7 +503,7 @@ async function showLifecycle(){
  const election=result.election;
  by('lifecycleStatus').textContent=election.title+' — '+election.phase;
  by('lifeCustody').textContent=election.confirmedCustodians+' / '+election.custodiansRequired;
- by('lifeEligible').textContent=election.eligibilityFrozen?String(election.eligibleMembers):'Not frozen';
+ by('lifeEligible').textContent=election.eligibilityFrozen?String(election.eligibleMembers):'Not set';
  by('lifeBallots').textContent=String(election.ballotsCast);
  const next=election.canFinalize?'Voting closed; Super Admin may finalize results with both custodians.':
   election.canProvision?'Complete all candidate edits before issuing custodian keys.':
@@ -511,7 +511,7 @@ async function showLifecycle(){
   election.phase==='Setup'?'Create and deliver the encryption key before votes can be cast.':
   election.phase==='Open'?'Election voting window is open. Candidate editing is locked.':
   election.phase==='Finalized'?'Finalized results can be viewed in the public archive.':
-  'Candidate editing and key provisioning are locked.';
+  'Election setup is locked.';
  by('lifecycleAction').textContent=next;
 }
 by('checkLifecycle').onclick=showLifecycle;
@@ -532,7 +532,7 @@ refreshOverview=async()=>{await previousRefresh();await Promise.all([refreshAnal
 by('refreshOverview').onclick=refreshOverview;
 by('check').onclick=async()=>{
  const data=await action('sessionResult',()=>call('/api/session'));
- if(data?.success){stagingCleanupAllowed=data.role==='superadmin'&&data.staging===true;await refreshOverview();if(data.role==='superadmin'){by('usersAndRolesLink').hidden=false;by('adminManagement').hidden=false;by('keyProvisionSection').hidden=false;by('resultFinalizationSection').hidden=false;await listAdmins()}}
+ if(data?.success){if(data.staging===true)by('adminEnvironmentLabel').textContent='TEST ENVIRONMENT';stagingCleanupAllowed=data.role==='superadmin'&&data.staging===true;await refreshOverview();if(data.role==='superadmin'){by('usersAndRolesLink').hidden=false;by('adminManagement').hidden=false;by('keyProvisionSection').hidden=false;by('resultFinalizationSection').hidden=false;await listAdmins()}}
 };
 async function listAdmins(){
  const data=await action('adminResult',()=>call('/api/superadmin/admins'));
@@ -1156,7 +1156,7 @@ by('saveCandidateEdit').onclick=async()=>{
    '/candidates/'+encodeURIComponent(target.candidateId),'PATCH',{name,photo});
   if(!response.success)throw Error(response.message||'Candidate update failed');
   closeCandidateEditor();
-  by('candidateResult').textContent='Candidate updated. Changes are locked after key provisioning.';
+  by('candidateResult').textContent='Candidate updated. Editing closes once the election is secured.';
   await showCandidates();
  }catch(error){
   by('candidateEditError').textContent=error.message||'Candidate update unavailable';
