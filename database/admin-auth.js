@@ -1,7 +1,7 @@
 'use strict';
-// MongoDB superadmin password + email one-time code. No password-only admin sessions.
+// MongoDB superadmin password + email one-time code. Production and Super Admin always require MFA; an explicit staging-only exception is available.
 const crypto=require('node:crypto');
-const {issueSession}=require('./sessions');
+const {issueSession,stagingMfaToggleAllowed}=require('./sessions');
 const sha=x=>crypto.createHash('sha256').update(x).digest('hex');
 function verifyPassword(password,stored){
  if(typeof password!=='string'||password.length>256||typeof stored!=='string')return false;
@@ -14,6 +14,11 @@ async function beginAdminLogin(db,{username,password,deliverOtp,now=new Date()})
  if(typeof username!=='string'||typeof deliverOtp!=='function')throw new TypeError('Invalid login request');
  const admin=await db.collection('admins').findOne({username,status:'Active',role:{$in:['superadmin','admin']}});
  if(!admin||!verifyPassword(password,admin.passwordHash))return {ok:false,code:'INVALID_CREDENTIALS'};
+ if(admin.role==='admin'&&admin.mfaEnabled===false&&stagingMfaToggleAllowed(db)){
+  const session=await issueSession(db,{accountId:admin.adminId,role:admin.role,now,authMethod:'staging-password-only'});
+  await db.collection('auditLogs').insertOne({eventId:'AUD-'+crypto.randomUUID(),actorRole:'admin',operatorId:admin.adminId,action:'STAGING_PASSWORD_ONLY_LOGIN',outcome:'success',createdAt:now});
+  return {ok:true,mfaRequired:false,token:session.token,role:admin.role};
+ }
  if(typeof admin.email!=='string'||!admin.email.includes('@'))return {ok:false,code:'MFA_NOT_CONFIGURED'};
  const challenge=crypto.randomBytes(32).toString('hex'),code=String(crypto.randomInt(100000,1000000));
  const challengeHash=sha(challenge);
