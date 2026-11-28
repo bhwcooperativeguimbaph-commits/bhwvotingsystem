@@ -22,7 +22,8 @@ async function confirmCustodianShare(db,{electionId,shareIndex,share}){
  await db.collection('keyCustodians').updateOne(
   {_id:record._id,status:{$in:['Sent','Confirmed']}},{$set:{status:'Confirmed',confirmedAt:new Date()}});
  const confirmed=await db.collection('keyCustodians').countDocuments({electionId,status:'Confirmed'});
- if(confirmed===2)await db.collection('elections').updateOne({
+ const election=await db.collection('elections').findOne({electionId},{projection:{custodiansRequired:1}});
+ if(confirmed===(election?.custodiansRequired===1?1:2))await db.collection('elections').updateOne({
   electionId,keyProvisioningState:'Ready',keyFingerprint:record.fingerprint
  },{$set:{keyDeliveryConfirmed:true}});
  return true;
