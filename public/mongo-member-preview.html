@@ -264,7 +264,8 @@ by('confirmSubmit').onclick=async()=>{
   showReceipt({receiptNo:result.receiptNo,recordedAt:new Date().toISOString()});
   by('voteSuccessText').textContent='Receipt number: '+result.receiptNo;
   by('voteSuccess').showModal();
-  window.downloadReceipt?.();
+
+
   by('status').textContent='Your ballot was securely recorded.';
   for(const input of document.querySelectorAll('#positions input'))input.disabled=true;
   await Promise.all([loadReceipts(),loadNotifications()]);
