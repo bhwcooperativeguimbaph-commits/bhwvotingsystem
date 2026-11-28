@@ -31,9 +31,11 @@ async function main(){
  }};
  const now=new Date('2027-01-01T00:00:00Z');
  const fake=await requestPasswordReset(db,{username:'unknown',send:async x=>sent.push(x),now});
- assert.equal(fake.ok,true);assert.equal(sent.length,0);
+ assert.equal(fake.ok,false);assert.equal(fake.code,'ACCOUNT_NOT_FOUND');assert.equal(fake.challenge,undefined);assert.equal(sent.length,0);assert.equal(challenges.length,0);
  const real=await requestPasswordReset(db,{username:'admin',send:async x=>sent.push(x),now});
- assert.equal(real.ok,true);assert.equal(real.message,fake.message);
+ assert.equal(real.ok,true);assert.ok(real.challenge);assert.notEqual(real.message,fake.message);
+ const repeat=await requestPasswordReset(db,{username:'admin',send:async x=>sent.push(x),now});
+ assert.equal(repeat.code,'RECOVERY_COOLDOWN');assert.equal(repeat.challenge,undefined);
  assert.equal(sent.length,1);assert.ok(sent[0].text.includes('expires in five minutes'));
  const code=sent[0].text.match(/[0-9]{6}/)?.[0];
  assert.ok(code);
@@ -48,6 +50,6 @@ async function main(){
  assert.equal(events[0].action,'ADMIN_PASSWORD_RESET');
  await assert.rejects(verifyPasswordReset(connection,{challenge:real.challenge,code,
   newPassword:'A-different-long-password-2027',now}),e=>e.code==='INVALID_RESET');
- console.log('PASS: Generic recovery response, Brevo OTP, hashed replacement, session revocation and replay prevention');
+ console.log('PASS: Unknown account rejection, cooldown, Brevo OTP, hashed replacement, session revocation and replay prevention');
 }
 main().catch(e=>{console.error(e);process.exitCode=1});
