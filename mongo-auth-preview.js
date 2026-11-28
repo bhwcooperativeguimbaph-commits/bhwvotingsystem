@@ -20,8 +20,13 @@ app.set('trust proxy',1);
 app.use(express.json({limit:'850kb'}));
 const attempts=new Map();
 function decodeStoredTemplate(value){return decryptDescriptor(value,keyFromEnv());}
-function token(req){return /(?:^|; )bhw_session=([0-9a-f]{64})(?:;|$)/.exec(req.headers.cookie||'')?.[1]||null}
-function cookie(res,value,maxAge){res.cookie('bhw_session',value,{httpOnly:true,secure:true,sameSite:'strict',path:'/',maxAge});}
+function token(req,role='admin'){
+ const name=role==='member'?'bhw_member_session':'bhw_admin_session';
+ return new RegExp('(?:^|;\\s*)'+name+'=([0-9a-f]{64})(?:;|$)').exec(req.headers.cookie||'')?.[1]||null;
+}
+function cookie(res,value,maxAge,role='admin'){
+ res.cookie(role==='member'?'bhw_member_session':'bhw_admin_session',value,{httpOnly:true,secure:true,sameSite:'strict',path:'/',maxAge});
+}
 const faceBindingCookie='bhw_face_bind';
 function faceBinding(req){
  const match=/(?:^|;\s*)bhw_face_bind=([0-9a-f]{64})(?:;|$)/.exec(req.headers.cookie||'');
@@ -165,7 +170,7 @@ app.post('/api/login-face',rateLimit,async(req,res)=>{
   if(!found.match)return res.status(401).json({success:false,message:'Face not recognized'});
   if(found.match.role!=='member')return res.status(403).json({success:false,message:'Admin facial login not enabled in preview'});
   const session=await issueSession(connection.db,{accountId:found.match.accountId,role:'member'});
-  cookie(res,session.token,8*3600000);
+  cookie(res,session.token,8*3600000,'member');
   res.set('Cache-Control','no-store');
   res.json({success:true,role:'member',memberId:found.match.accountId,
    fullName:found.match.fullName});
@@ -397,7 +402,7 @@ app.post('/api/superadmin/email-change/confirm',superadminOnly,rateLimit,async(r
    adminId:req.staff.accountId,challenge:req.body?.challenge,
    oldCode:req.body?.oldCode,newCode:req.body?.newCode
   });
-  res.clearCookie('bhw_session',{httpOnly:true,secure:true,sameSite:'strict',path:'/'});
+  res.clearCookie('bhw_admin_session',{httpOnly:true,secure:true,sameSite:'strict',path:'/'});
   res.set('Cache-Control','no-store');
   return res.json({success:true,message:'Email updated and existing sessions revoked. Sign in using a new OTP.'});
  }catch(e){
@@ -573,7 +578,7 @@ app.patch('/api/admin/members/:memberId',staffOnly,async(req,res)=>{
   res.set('Cache-Control','no-store');
   return res.json({success:true,member});
  }catch(e){
-  if(e instanceof TypeError)return res.status(400).json({success:false,message:'Invalid name, area, or Guimba barangay'});
+  if(e instanceof TypeError)return res.status(400).json({success:false,message:e.message});
   return res.status(503).json({success:false,message:'Member profile update unavailable'});
  }
 });
@@ -820,7 +825,7 @@ app.post('/api/vote',async(req,res)=>{
  if(process.env.ENABLE_MONGODB_VOTE_TEST!=='true')
   return res.status(403).json({success:false,message:'Voting is disabled until the system is approved for launch'});
  try{
-  const auth=await authenticateSession(connection.db,token(req));
+  const auth=await authenticateSession(connection.db,token(req,'member'));
   if(!auth||auth.role!=='member')return res.status(403).json({success:false,message:'Voter session required'});
   const {castEncryptedVote}=require('./database/vote-service');
   const result=await castEncryptedVote(connection,{memberId:auth.accountId,choices:req.body?.choices});
@@ -837,7 +842,7 @@ app.post('/api/vote',async(req,res)=>{
 });
 app.get('/api/member/notifications',async(req,res)=>{
  try{
-  const auth=await authenticateSession(connection.db,token(req));
+  const auth=await authenticateSession(connection.db,token(req,'member'));
   if(!auth||auth.role!=='member')return res.status(403).json({success:false,message:'Member session required'});
   const {listMemberNotifications}=require('./database/member-notifications');
   const notifications=await listMemberNotifications(connection.db,auth.accountId);
@@ -847,7 +852,7 @@ app.get('/api/member/notifications',async(req,res)=>{
 });
 app.post('/api/member/notifications/:notificationId/read',async(req,res)=>{
  try{
-  const auth=await authenticateSession(connection.db,token(req));
+  const auth=await authenticateSession(connection.db,token(req,'member'));
   if(!auth||auth.role!=='member')return res.status(403).json({success:false,message:'Member session required'});
   const {markMemberNotificationRead}=require('./database/member-notifications');
   let updated;
@@ -859,7 +864,7 @@ app.post('/api/member/notifications/:notificationId/read',async(req,res)=>{
 });
 app.get('/api/member/receipts',async(req,res)=>{
  try{
-  const auth=await authenticateSession(connection.db,token(req));
+  const auth=await authenticateSession(connection.db,token(req,'member'));
   if(!auth||auth.role!=='member')
    return res.status(403).json({success:false,message:'Member session required'});
   const {listMemberReceipts}=require('./database/member-receipts');
@@ -870,7 +875,7 @@ app.get('/api/member/receipts',async(req,res)=>{
 });
 app.get('/api/receipts/:code',async(req,res)=>{
  try{
-  const auth=await authenticateSession(connection.db,token(req));
+  const auth=await authenticateSession(connection.db,token(req,'member'));
   if(!auth||auth.role!=='member')return res.status(403).json({success:false,message:'Voter session required'});
   const code=req.params.code;
   if(!/^BHW-[A-F0-9]{32}$/.test(code))return res.status(400).json({success:false,message:'Invalid receipt number'});
@@ -888,7 +893,7 @@ app.get('/api/receipts/:code',async(req,res)=>{
 });
 app.get('/api/member/profile',async(req,res)=>{
  try{
-  const auth=await authenticateSession(connection.db,token(req));
+  const auth=await authenticateSession(connection.db,token(req,'member'));
   if(!auth||auth.role!=='member')return res.status(403).json({success:false,message:'Member login required'});
   const member=await connection.db.collection('members').findOne(
    {memberId:auth.accountId,status:'Active'},
@@ -903,7 +908,9 @@ app.get('/api/member/profile',async(req,res)=>{
 });
 app.get('/api/session',async(req,res)=>{
  try{
-  const auth=await authenticateSession(connection.db,token(req));
+  const requestedRole=req.query.role==='member'?'member':'admin';
+  const auth=await authenticateSession(connection.db,token(req,requestedRole));
+  if(auth&&(requestedRole==='member')!==(auth.role==='member'))return res.status(401).json({success:false,message:'Session expired'});
   if(!auth)return res.status(401).json({success:false,message:'Session expired'});
   if(auth.role==='superadmin'||auth.role==='admin'){
     const admin=await connection.db.collection('admins').findOne({adminId:auth.accountId,status:'Active'});
@@ -924,7 +931,7 @@ app.get('/api/session',async(req,res)=>{
  }catch(_){res.status(503).json({success:false,message:'Session temporarily unavailable'})}
 });
 app.post('/api/logout',async(req,res)=>{
- try{await revokeSession(connection.db,token(req));res.clearCookie('bhw_session',{path:'/',secure:true,sameSite:'strict'});
+ try{const role=req.body?.role==='member'?'member':'admin';const value=token(req,role);const auth=await authenticateSession(connection.db,value);if(auth&&(role==='member')===(auth.role==='member'))await revokeSession(connection.db,value);res.clearCookie(role==='member'?'bhw_member_session':'bhw_admin_session',{httpOnly:true,path:'/',secure:true,sameSite:'strict'});
   res.set('Cache-Control','no-store');res.json({success:true});}
  catch(_){res.status(503).json({success:false,message:'Logout unavailable'})}
 });
