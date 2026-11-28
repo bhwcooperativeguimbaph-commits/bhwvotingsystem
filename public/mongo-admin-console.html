@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BHW Guimba | Administration</title>
-<link rel="stylesheet" href="/css/mongo-portal.css">
+<link rel="stylesheet" href="/css/mongo-portal.css?v=20261128-eye2">
 <style>
 :root{font:16px system-ui;color:#172d46;background:#f3f6fa}
 body{max-width:920px;margin:28px auto;padding:0 16px}
@@ -42,6 +42,16 @@ small{display:block;color:#4e6177}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eff3f8;border-radius:5px;padding:12px;max-height:280px;overflow:auto}
 .warning{color:#9a3d19;font-weight:700}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+</style>
+<style>/* Inline password eye: independent of a cached shared stylesheet. */
+.password-field{position:relative!important;display:block!important;width:100%!important;min-width:0!important;margin:8px 0 10px!important}
+.password-field>input{display:block!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;margin:0!important;padding-right:52px!important}
+.password-field>button.password-eye{position:absolute!important;top:50%!important;right:8px!important;left:auto!important;bottom:auto!important;transform:translateY(-50%)!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:36px!important;height:36px!important;min-width:0!important;min-height:0!important;max-width:36px!important;margin:0!important;padding:0!important;border:0!important;border-radius:7px!important;background:transparent!important;color:#63786e!important;box-shadow:none!important;cursor:pointer!important;z-index:2!important}
+.password-field>button.password-eye:hover{background:#edf5ef!important;color:#176b36!important}
+.password-field>button.password-eye:focus-visible{outline:2px solid #19743b!important;outline-offset:1px}
+.password-eye svg{display:block!important;width:20px!important;height:20px!important;pointer-events:none}
+.password-eye .password-eye-slash{display:none!important}
+.password-eye[aria-pressed="true"] .password-eye-slash{display:block!important}
 </style>
 <header class="portal-top admin-brand-header"><a class="portal-brand" href="/"><span class="portal-emblem" aria-hidden="true"><img src="/assets/logo.svg" alt="" width="40" height="40"></span><span>BHW Guimba Voting System<small>Administration</small></span></a></header><div class="admin-workspace">
 <aside class="admin-sidebar" id="adminSidebar" aria-label="Administration sections">
@@ -236,7 +246,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eff3f8;border-radius
 <small>Requires both valid shares and a closed election. Shares are transmitted via HTTPS but are never shown in the report. Clear them from this browser afterward.</small>
 <button id="disclose">Finalize aggregate results</button><pre id="discloseResult">Not finalized</pre></section>
 </main></div>
-<script defer src="/js/password-visibility.js"></script>
+<script defer src="/js/password-visibility.js?v=20261128-eye2"></script>
 <script src="/js/bhw-dialogs.js"></script>
 <script>
 'use strict';
