@@ -35,7 +35,7 @@ function validateMember(input,{now=new Date()}={}){
  if(!(hasStructuredNames?[firstName,middleName,lastName].filter(Boolean):[name]).every(value=>validName.test(value)&&/\p{L}/u.test(value)))
   throw new TypeError('Name must contain letters only (spaces and name punctuation are allowed)');
  const area=normalizeName(input?.area);
- if(!area||area.length>100)throw new TypeError('Membership area is required');
+ if(!['Area 1','Area 2','Area 3'].includes(area))throw new TypeError('Invalid Area');
  const loc=input?.location;
  if(!loc||loc.country!=='Philippines'||!/^nueva ecija$/i.test(String(loc.province||'').trim())||
     !/^guimba$/i.test(String(loc.city||'').trim())||!loc.barangayCode||!loc.cityCode||
