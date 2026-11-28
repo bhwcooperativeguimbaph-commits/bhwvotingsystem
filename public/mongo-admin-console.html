@@ -140,7 +140,7 @@ body.bhw-admin .admin-main input:focus-visible,body.bhw-admin .admin-main select
   <div><small>Eligible members</small><strong id="currentEligible">—</strong></div>
   <div><small>Voter turnout</small><strong id="currentTurnout">—</strong></div>
  </div>
- <p id="turnoutExplanation" class="snapshot-note" role="status" aria-live="polite">Checking the election's recorded participation and eligibility snapshot.</p>
+ <p id="submissionReadiness" role="status" aria-live="polite" style="padding:10px 12px;border:1px solid #d3e5d7;border-radius:9px;background:#fff;font-size:13px">Checking ballot submission readiness…</p><p id="turnoutExplanation" class="snapshot-note" role="status" aria-live="polite">Checking the election's recorded participation and eligibility snapshot.</p>
 </div>
 <div class="analytics-grid">
  <article class="analytics-card"><div class="analytics-card-title"><h3>Votes by day</h3><small>Number of votes recorded each day</small></div>
@@ -217,7 +217,7 @@ body.bhw-admin .admin-main input:focus-visible,body.bhw-admin .admin-main select
 <section id="electionSetupSection" class="wizard-panel">
 <h2>Configure election</h2>
 <p>Build a new election in four steps. Positions and vote limits are fully configurable.</p>
-<div id="setupLockedNotice" class="election-setup-lock" hidden role="status"><h3>Election in progress</h3><p id="setupLockExplanation"></p><p id="setupLockDates"></p><small>Election setup will be available after the scheduled end. Existing ballots and candidate configuration remain protected.</small></div>
+<div id="setupLockedNotice" class="election-setup-lock" hidden role="status"><h3>Election in progress</h3><p id="setupLockExplanation"></p><p id="setupLockDates"></p><p id="setupSubmissionReadiness" role="status" aria-live="polite"></p><small>Election setup will be available after the scheduled end. Existing ballots and candidate configuration remain protected.</small></div>
 <div class="wizard-progress" role="status" aria-live="polite">
  <span data-step="1" class="current">1. Details</span><span data-step="2">2. Positions</span>
  <span data-step="3">3. Candidates</span><span data-step="4">4. Review &amp; custodians</span>
@@ -334,6 +334,14 @@ function renderBarChart(elementId,items,labelKey){
  }
 }
 async function refreshAnalytics(){
+ const updateReadiness=message=>{by('submissionReadiness').textContent=message;by('setupSubmissionReadiness').textContent=message};
+ try{
+  const readiness=await call('/api/election-info');
+  if(readiness?.active===true){
+   const now=Date.now();
+   updateReadiness(readiness.voteSubmissionEnabled!==true?'Ballot submissions disabled by server configuration. An active election alone does not authorize voting.':readiness.encryptionReady!==true?'Ballot submissions waiting for election encryption setup.':!readiness.config?.length?'Ballot submissions waiting for candidate configuration.':now<new Date(readiness.startTime).getTime()?'Voting has not started yet.':now>=new Date(readiness.endTime).getTime()?'Voting has ended.':'Ballot submission enabled for isolated synthetic testing; individual eligibility still applies.');
+  }else updateReadiness(readiness?.active===false&&!readiness.error?'No active election.':'Could not verify ballot submission readiness.');
+ }catch(_){updateReadiness('Could not verify ballot submission readiness.');}
  try{
   const result=await call('/api/admin/analytics');
   if(!result.success)throw Error(result.message||'Analytics unavailable');
