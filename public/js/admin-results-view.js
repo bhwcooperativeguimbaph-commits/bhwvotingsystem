@@ -94,8 +94,19 @@
      ' · Eligible members: '+(areas.eligibleMembers??'Not available');
     simpleTable('simpleCandidates',['Position','Candidate','Votes'],
      overall.results.map(row=>[row.position,row.name,row.votes]));
-    simpleTable('simpleAreas',['Area','Members who voted'],
-     areas.areas.map(row=>[row.area,row.votesCast]));
+    const percentage=n=>overall.ballotsCast>0?(n/overall.ballotsCast*100).toFixed(2):'0.00';
+    simpleTable('simpleAreas',['Area','Recorded ballots','Share of all ballots'],
+     areas.areas.map(row=>[row.area,row.votesCast,percentage(row.votesCast)+'%']));
+    const chart=document.createElement('div');chart.className='area-chart';
+    chart.setAttribute('aria-label','Published participation by area');
+    for(const row of areas.areas){
+     const item=document.createElement('div');item.className='area-chart-row';
+     const label=document.createElement('span');label.textContent=row.area+' — '+row.votesCast+' ('+percentage(row.votesCast)+'%)';
+     const track=document.createElement('div');track.className='area-track';
+     const fill=document.createElement('div');fill.className='area-fill';fill.style.width=Math.min(100,Number(percentage(row.votesCast)))+'%';
+     track.append(fill);item.append(label,track);chart.append(item);
+    }
+    by('simpleAreas').prepend(chart);
     by('simplePublicLink').href='/results?electionId='+encodeURIComponent(selected);
     by('simpleArchiveToggle').hidden=!superAdmin;
     by('simpleArchiveToggle').textContent=entry.archived?'Restore from archive':'Archive this election';
