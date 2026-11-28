@@ -25,6 +25,7 @@ assert.equal(result.address,'Sitio 1, Street 2');
 assert.equal(result.birthdate,'2008-11-02');
 assert.equal(validateMember({...base,middleName:' S. '},{now:at}).fullName,'Maria S. Dela Cruz');
 for(const [override,pattern] of [
+ [{firstName:'Maria123'},/Name must contain letters/],[{middleName:'9'},/Name must contain letters/],[{lastName:'Cruz2'},/Name must contain letters/],
  [{firstName:'  '},/First name/],[{lastName:''},/First name/],
  [{birthdate:'2008-11-03'},/18 years/],[{birthdate:'2011-01-01'},/18 years/],
  [{birthdate:'2008-02-30'},/18 years/],[{address:' '},/address/],
