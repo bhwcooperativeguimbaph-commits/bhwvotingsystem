@@ -8,10 +8,10 @@ label{display:block;font-weight:600}p{line-height:1.5}
 </style>
 <header class="portal-top"><a class="portal-brand" href="/"><span class="portal-emblem" aria-hidden="true"><img src="/assets/logo.svg" alt="" width="40" height="40"></span><span>BHW Guimba Voting System<small>Guimba, Nueva Ecija · MongoDB</small></span></a><nav class="portal-nav" aria-label="Portal navigation"><a href="/">Overview</a><a href="/member-preview">Member access</a><a href="/admin-auth-preview">Admin login</a><a href="/admin-console">Admin console</a><a href="/custodian-confirm">Key custody</a></nav></header>
 <h1>Confirm election key receipt</h1>
-<p>Enter only <strong>your own</strong> emailed share. Do not forward your share to another custodian, an administrator, or anyone else.</p>
+<p>Enter only <strong>your own</strong> emailed share. Keep the phrase private. Use it only for authorized results publication after voting closes.</p>
 <form id="f">
 <label>Election ID<input id="electionId" required autocomplete="off" placeholder="ELEC-..."></label>
-<label>Which share did you receive?<select id="number"><option value="1">Share 1 of 2</option><option value="2">Share 2 of 2</option></select></label>
+<label>Which share did you receive?<select id="number"><option value="1">Single recovery phrase / legacy share 1</option><option value="2">Legacy share 2</option></select></label>
 <label>Your private 12-word recovery phrase (or a legacy share)<textarea id="share" required rows="5" spellcheck="false" autocomplete="off" placeholder="BHW1..."></textarea></label>
 <button>Confirm receipt</button></form>
 <p id="result" role="status" aria-live="polite"></p>
