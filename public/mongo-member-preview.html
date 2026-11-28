@@ -101,8 +101,8 @@ body.member-portal{margin:0;min-height:100vh;background:#f4f8f6;color:#19394b;fo
   <span id="receiptDisplayDate"></span>
   <small>Ballot accepted securely. Candidate selections are not included.</small>
  </div>
- <p>Your receipt should download automatically. Keep it for your records; it does not reveal your selections.</p>
- <div class="modal-actions"><button id="downloadReceipt" type="button">Download receipt again</button><button id="closeVoteSuccess" type="button" class="ghost">Back to my profile</button></div>
+ <p>Your ballot has been recorded. You may download your receipt for your records; it does not reveal your selections.</p>
+ <div class="modal-actions"><button id="downloadReceipt" type="button">Download Receipt</button><button id="closeVoteSuccess" type="button" class="ghost">Back to my profile</button></div>
 </dialog>
 <dialog id="loginFeedback" aria-labelledby="feedbackTitle"><h2 id="feedbackTitle">Member login</h2><p id="feedbackText"></p><button id="closeFeedback" type="button">OK</button></dialog>
 <p id="status" role="status" aria-live="polite"></p>
@@ -277,7 +277,7 @@ by('confirmSubmit').onclick=async()=>{
     by('status').textContent='Your ballot is recorded. The receipt has been restored.';
     await loadReceipts();
     if(latestReceipt){by('voteSuccessText').textContent='Receipt number: '+latestReceipt.receiptNo;
-     by('voteSuccess').showModal();window.downloadReceipt?.()}
+     by('voteSuccess').showModal()}
    }else{
     const now=Date.now();
     by('vote').disabled=!session.eligibleThisElection||!info.voteSubmissionEnabled||info.encryptionReady!==true||
