@@ -9,7 +9,7 @@ async function getElectionLifecycle(db,electionId,now=new Date()){
  const election=await db.collection('elections').findOne(
   {electionId},{projection:{
    _id:0,electionId:1,title:1,startTime:1,endTime:1,status:1,
-   keyProvisioningState:1,keyDeliveryConfirmed:1,
+   keyProvisioningState:1,keyDeliveryConfirmed:1,custodiansRequired:1,
    eligibleMembersSnapshot:1,eligibilityFrozenAt:1,finalizedAt:1
   }});
  if(!election)return null;
@@ -35,7 +35,7 @@ async function getElectionLifecycle(db,electionId,now=new Date()){
  return {electionId,title:election.title,status:election.status,phase,
   startTime:election.startTime,endTime:election.endTime,
   candidateCount:candidates,confirmedCustodians,
-  custodiansRequired:2,keysReady:prepared,
+  custodiansRequired:election.custodiansRequired===1?1:2,keysReady:prepared,
   eligibilityFrozen:frozen,
   eligibleMembers:frozen?election.eligibleMembersSnapshot:null,
   ballotsCast:recordedVotes,
