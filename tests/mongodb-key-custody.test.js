@@ -64,3 +64,13 @@ const oldRecovered=reconstructElectionPrivateKey(oldPublic,[oldShares[1],oldShar
 assert.deepEqual(crypto.createPublicKey(oldRecovered).export({type:'spki',format:'pem'}),oldPublic);
 oldDer.fill(0);oldPad.fill(0);oldXor.fill(0);
 console.log('PASS: 12-word two-custodian shares, either order, tamper rejection and v1/v2 backwards compatibility');
+
+const single=createCustodianPackage(1);
+assert.equal(single.sealedPrivateKey.version,4);
+assert.equal(single.shares.length,1);
+const singleKey=reconstructElectionPrivateKey(single.publicKeyPem,single.shares,single.shareHashes,single.sealedPrivateKey);
+assert.equal(crypto.createPublicKey(singleKey).export({type:'spki',format:'pem'}),single.publicKeyPem);
+assert.throws(()=>reconstructElectionPrivateKey(single.publicKeyPem,pkg.shares,single.shareHashes,single.sealedPrivateKey));
+assert.throws(()=>reconstructElectionPrivateKey(single.publicKeyPem,[pkg.shares[0]],single.shareHashes,single.sealedPrivateKey));
+assert.throws(()=>reconstructElectionPrivateKey(single.publicKeyPem,[],single.shareHashes,single.sealedPrivateKey));
+console.log('PASS: v4 single phrase, incorrect phrase rejection, and legacy compatibility');
