@@ -145,7 +145,7 @@ body.bhw-admin .admin-main input:focus-visible,body.bhw-admin .admin-main select
 <div class="analytics-grid">
  <article class="analytics-card"><div class="analytics-card-title"><h3>Votes by day</h3><small>Number of votes recorded each day</small></div>
  <div id="participationChart" class="chart-bars" role="img" aria-label="Accepted ballots by day">No election data yet.</div></article>
- <article class="analytics-card"><div class="analytics-card-title"><h3>Votes by area</h3><small>Areas with at least three voters</small></div>
+ <article class="analytics-card"><div class="analytics-card-title"><h3>Votes by area</h3><small>Recorded ballots per area, starting from one vote</small></div>
  <div id="areaChart" class="area-chart" role="img" aria-label="Area turnout">Awaiting eligible turnout.</div></article>
 </div>
 <button id="refreshOverview" class="ghost">Refresh overview</button>
@@ -367,7 +367,7 @@ async function refreshAnalytics(){
   renderBarChart('participationChart',result.daily||[],'date');
   const area=by('areaChart');area.replaceChildren();
   if(!(result.areas||[]).length){
-   area.textContent='No area group has reached the privacy threshold for display.';
+   area.textContent='No area votes recorded yet.';
   }else{
    const max=Math.max(...result.areas.map(x=>x.count),1);
    for(const item of result.areas){
