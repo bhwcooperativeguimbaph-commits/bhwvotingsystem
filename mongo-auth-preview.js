@@ -187,6 +187,11 @@ app.post('/api/admin/reset/request',rateLimit,async(req,res)=>{
   const {requestPasswordReset}=require('./database/password-recovery');
   const result=await requestPasswordReset(connection.db,{username:req.body?.username});
   res.set('Cache-Control','no-store');
+  if(!result.ok){
+   if(result.code==='ACCOUNT_NOT_FOUND')return res.status(404).json(result);
+   if(result.code==='RECOVERY_COOLDOWN'){res.set('Retry-After','300');return res.status(429).json(result)}
+   return res.status(503).json(result);
+  }
   return res.json(result);
  }catch(_){return res.status(503).json({success:false,message:'Password recovery temporarily unavailable'})}
 });
