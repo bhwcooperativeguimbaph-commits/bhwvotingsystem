@@ -115,7 +115,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eff3f8;border-radius
 <div class="cols"><label>Username<input id="newAdminUsername" autocomplete="off" maxlength="50"></label>
 <label>Full name<input id="newAdminName" maxlength="100"></label>
 <label>Verified recipient email<input id="newAdminEmail" type="email" autocomplete="off"></label>
-<label>Initial secure password (16+ characters)<input id="newAdminPassword" type="password" minlength="16" autocomplete="new-password"></label></div>
+<label>Initial secure password (16+ characters)<span class="password-field"><input id="newAdminPassword" type="password" minlength="16" autocomplete="new-password"><button type="button" class="password-eye" aria-controls="newAdminPassword" aria-label="Show password" aria-pressed="false" title="Show password"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="password-eye-slash" d="M3 3l18 18"/></svg></button></span></label></div>
 <button id="createAdmin">Create administrator account</button>
 <button id="refreshAdmins" class="ghost">Refresh staff directory</button>
 <div id="adminDirectory" aria-live="polite"></div><p id="adminResult" class="form-status" role="status" aria-live="polite"></p>
@@ -236,6 +236,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#eff3f8;border-radius
 <small>Requires both valid shares and a closed election. Shares are transmitted via HTTPS but are never shown in the report. Clear them from this browser afterward.</small>
 <button id="disclose">Finalize aggregate results</button><pre id="discloseResult">Not finalized</pre></section>
 </main></div>
+<script defer src="/js/password-visibility.js"></script>
 <script src="/js/bhw-dialogs.js"></script>
 <script>
 'use strict';
