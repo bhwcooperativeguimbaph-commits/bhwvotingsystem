@@ -29,6 +29,21 @@ async function main(){
  members[0].status='Inactive';assert.equal(await authenticateSession(db,token),null);
  members[0].status='Active';assert.equal(await revokeSession(db,token),true);
  assert.equal(await authenticateSession(db,token),null);
- console.log('PASS: MongoDB session adapter tests');
+ const old=process.env.ALLOW_STAGING_ADMIN_MFA_TOGGLE;
+ try{
+  process.env.ALLOW_STAGING_ADMIN_MFA_TOGGLE='true';
+  admins[0].status='Active';admins[0].mfaEnabled=false;
+  db.databaseName='BHWVotingDB';
+  await assert.rejects(issueSession(db,{accountId:'a1',role:'admin',authMethod:'staging-password-only'}));
+  db.databaseName='BHWVotingDB_Staging';
+  await assert.rejects(issueSession(db,{accountId:'a1',role:'superadmin',authMethod:'staging-password-only'}));
+  const staging=await issueSession(db,{accountId:'a1',role:'admin',authMethod:'staging-password-only'});
+  assert.deepEqual(await authenticateSession(db,staging.token),{accountId:'a1',role:'admin'});
+  admins[0].mfaEnabled=true;
+  assert.equal(await authenticateSession(db,staging.token),null);
+  admins[0].mfaEnabled=false;delete process.env.ALLOW_STAGING_ADMIN_MFA_TOGGLE;
+  assert.equal(await authenticateSession(db,staging.token),null);
+ }finally{if(old===undefined)delete process.env.ALLOW_STAGING_ADMIN_MFA_TOGGLE;else process.env.ALLOW_STAGING_ADMIN_MFA_TOGGLE=old}
+ console.log('PASS: MongoDB session adapter and isolated staging-only MFA policy tests');
 }
 main().catch(e=>{console.error(e);process.exitCode=1});
