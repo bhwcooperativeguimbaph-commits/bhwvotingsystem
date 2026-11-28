@@ -659,9 +659,9 @@ app.post('/api/admin/elections/:electionId/provision-keys',superadminOnly,async(
   res.set('Cache-Control','no-store');
   return res.json({success:true,electionId:result.electionId,
    custodians:result.custodians,keyFingerprint:result.keyFingerprint,
-   message:'Recovery phrases accepted for sending. Voting does not require custodian confirmation; results require both phrases.'});
+   message:'Recovery phrases accepted for sending. Voting does not require custodian confirmation; results require the issued recovery phrase.'});
  }catch(e){
-  if(e?.code==='INVALID_CUSTODIANS')return res.status(400).json({success:false,message:'Two different valid custodian emails required'});
+  if(e?.code==='INVALID_CUSTODIANS')return res.status(400).json({success:false,message:'One valid custodian email required'});
   if(e?.code==='KEY_PROVISION_NOT_ALLOWED')return res.status(409).json({success:false,message:'Election must not have ended, accepted ballots, or an existing encryption key'});
   return res.status(503).json({success:false,message:'Election key provisioning unavailable; voting requires an initialized encryption key'});
  }
@@ -704,10 +704,10 @@ app.post('/api/admin/elections/:electionId/disclose-results',superadminOnly,asyn
   res.set('Cache-Control','no-store');
   return res.json({success:true,report});
  }catch(e){
-  if(e.code==='INVALID_DISCLOSURE'||e.code==='INVALID_SHARES')return res.status(400).json({success:false,message:'Two valid custodian shares are required'});
+  if(e.code==='INVALID_DISCLOSURE'||e.code==='INVALID_SHARES')return res.status(400).json({success:false,message:'The required valid custodian phrase or historical pair must be supplied'});
   if(e.code==='ELECTION_STILL_OPEN')return res.status(409).json({success:false,message:'Election is still running. Results unlock after its scheduled end (Philippine time).'});
   if(e.code==='ELECTION_NOT_FOUND')return res.status(404).json({success:false,message:'Election not found'});
-  if(e.code==='KEYS_NOT_READY')return res.status(409).json({success:false,message:'This election has no complete custodian key setup. Both valid issued phrases are required.'});
+  if(e.code==='KEYS_NOT_READY')return res.status(409).json({success:false,message:'This election has no complete custodian key setup. The valid issued recovery phrase or historical pair is required.'});
   if(e.code==='ALREADY_FINALIZED')return res.status(409).json({success:false,message:'Results already finalized'});
   return res.status(503).json({success:false,message:'Result disclosure unavailable; review ballot integrity before retrying'});
  }
