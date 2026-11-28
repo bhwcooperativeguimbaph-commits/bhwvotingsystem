@@ -134,11 +134,12 @@ async function startCamera(){
  if(modelsReady||working||by('auth').classList.contains('hidden'))return;
  working=true;by('login').disabled=true;by('status').textContent='Preparing camera…';
  try{
-  await Promise.all([faceapi.nets.ssdMobilenetv1.loadFromUri('/models'),
+  const models=Promise.all([faceapi.nets.ssdMobilenetv1.loadFromUri('/models'),
    faceapi.nets.faceLandmark68Net.loadFromUri('/models'),
    faceapi.nets.faceRecognitionNet.loadFromUri('/models')]);
-  video.srcObject=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:640,height:480}});
-  await video.play();modelsReady=true;by('login').disabled=false;by('status').textContent='Camera ready. Select Login.';
+  const camera=navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:640,height:480}}).then(async stream=>{video.srcObject=stream;await video.play()});
+  const outcomes=await Promise.allSettled([models,camera]);
+  const failed=outcomes.find(x=>x.status==='rejected');if(failed){stopCamera();throw failed.reason}modelsReady=true;by('login').disabled=false;by('status').textContent='Camera ready. Select Login.';
  }catch(e){
   by('status').textContent='Camera unavailable. Select Login to retry.';
   by('login').disabled=false;
@@ -147,7 +148,7 @@ async function startCamera(){
  }finally{working=false}
 }
 async function displayBallot(){
- const auth=await request('/api/session');
+ const auth=await request('/api/session?role=member');
  if(auth.role!=='member')throw Error('Member login required');
  currentSession=auth;stopCamera();by('auth').classList.add('hidden');
  by('memberHome').classList.remove('hidden');by('voting').classList.add('hidden');
@@ -272,7 +273,7 @@ by('confirmSubmit').onclick=async()=>{
  }catch(e){
   by('status').textContent=e.message+' Checking your server-recorded voting status…';
   try{
-   const session=await request('/api/session');
+   const session=await request('/api/session?role=member');
    if(session.hasVoted){
     by('vote').disabled=true;
     by('status').textContent='Your ballot is recorded. The receipt has been restored.';
@@ -324,16 +325,13 @@ by('notificationBell').onclick=()=>{
  panel.hidden=!open;by('notificationBell').setAttribute('aria-expanded',String(open));
 };
 by('refreshNotifications').onclick=loadNotifications;
-by('logout').onclick=async()=>{try{await request('/api/logout',{});location.reload()}catch(e){feedback(e.message)}};
+by('logout').onclick=async()=>{try{await request('/api/logout',{role:'member'});location.reload()}catch(e){feedback(e.message)}};
 window.addEventListener('pagehide',stopCamera);
 document.addEventListener('DOMContentLoaded',async()=>{
  try{
-  const auth=await request('/api/session');
+  const auth=await request('/api/session?role=member');
   if(auth.role==='member')return displayBallot();
-  if(auth.role==='admin'||auth.role==='superadmin'){
-   by('status').textContent='Please sign out of your administrator account before member login.';
-   by('login').disabled=true;return;
-  }
+
  }catch(_){}
  startCamera();
 });
