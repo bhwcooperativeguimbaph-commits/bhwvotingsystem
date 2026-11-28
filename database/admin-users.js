@@ -59,4 +59,18 @@ async function updateAdminStatus(connection,adminId,status,{now=new Date(),opera
   return updated;
  }finally{await session.endSession()}
 }
-module.exports={createAdmin,updateAdminStatus,validateAdmin,passwordHash};
+async function updateAdminMfa(connection,adminId,enabled,{operatorId,now=new Date()}={}){
+ const {stagingMfaToggleAllowed}=require('./sessions');
+ if(!stagingMfaToggleAllowed(connection?.db))throw invalid('MFA_POLICY_LOCKED');
+ if(!/^ADM-[a-f0-9-]{36}$/i.test(adminId||'')||typeof enabled!=='boolean'||!operatorId)throw invalid('INVALID_ADMIN');
+ const session=connection.client.startSession();
+ try{await session.withTransaction(async()=>{
+  const result=await connection.db.collection('admins').updateOne({adminId,role:'admin'},{$set:{mfaEnabled:enabled,updatedAt:now}},{session});
+  if(result.matchedCount!==1)throw invalid('ADMIN_NOT_FOUND');
+  await connection.db.collection('authSessions').deleteMany({accountId:adminId},{session});
+  await connection.db.collection('adminMfaChallenges').deleteMany({adminId},{session});
+  await connection.db.collection('auditLogs').insertOne({eventId:'AUD-'+crypto.randomUUID(),actorRole:'superadmin',operatorId,targetAdminId:adminId,action:'ADMIN_MFA_POLICY_CHANGED',mfaEnabled:enabled,outcome:'success',createdAt:now},{session});
+ },{writeConcern:{w:'majority'}})}finally{await session.endSession()}
+ return {mfaEnabled:enabled};
+}
+module.exports={updateAdminMfa,createAdmin,updateAdminStatus,validateAdmin,passwordHash};
