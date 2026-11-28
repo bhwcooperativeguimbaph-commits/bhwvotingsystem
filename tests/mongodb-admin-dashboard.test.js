@@ -40,7 +40,7 @@ assert.match(page,/Votes by area/);
     queries.push(pipeline);
     const area=pipeline.some(stage=>stage.$lookup);
     return {toArray:async()=>area?
-     [{_id:'Area A',count:3},{_id:null,count:3}]:
+     [{_id:'Area 1',count:1},{_id:'Area 2',count:2},{_id:null,count:3}]:
      [{_id:'2026-11-02',count:3}]};
    },
    async countDocuments(filter){queries.push(filter);return 3}
@@ -52,14 +52,15 @@ assert.match(page,/Votes by area/);
  assert.equal(actual.ballotsCast,3);
  assert.equal(actual.turnoutPercent,37.5);
  assert.deepEqual(actual.daily,[{date:'2026-11-02',count:3}]);
- assert.deepEqual(actual.areas,[{area:'Area A',count:3}]);
+ assert.deepEqual(actual.areas,[{area:'Area 1',count:1},{area:'Area 2',count:2}]);
  for(const query of queries){
   const filter=Array.isArray(query)?query[0].$match:query;
   assert.deepEqual(filter,{electionId:'ELEC-TEST',status:'Valid'});
  }
  const areaPipeline=queries.find(q=>Array.isArray(q)&&q.some(stage=>stage.$lookup));
- assert.ok(areaPipeline.some(s=>s.$match&&s.$match.count&&s.$match.count.$gte===3),
-  'Suppress area groups with fewer than three recorded voters');
+ assert.ok(areaPipeline.some(s=>s.$match&&s.$match.count&&s.$match.count.$gte===1),
+  'Authenticated admin analytics must include even one recorded voter');
+ assert.ok(areaPipeline.some(s=>s.$group?._id?.$ifNull?.[0]==='$areaAtVote'),'Prefer recorded vote-time area');
  assert.ok(!('memberId' in actual)&&!('selections' in actual));
  console.log('PASS: dashboard separates lifetime totals from latest-election turnout and safely handles empty/zero-roster states');
 })().catch(err=>{console.error(err);process.exitCode=1});
