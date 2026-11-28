@@ -480,7 +480,21 @@ async function listAdmins(){
    const reply=await action('adminResult',()=>call('/api/superadmin/admins/'+encodeURIComponent(a.adminId)+'/status','PATCH',{status}));
    if(reply?.success)await listAdmins();
   };
-  row.append(label,button);container.appendChild(row);
+  const mfa=document.createElement('span');mfa.textContent='Email MFA: '+(a.mfaEnabled===false?'OFF (staging)':'ON');
+  row.append(label,mfa,button);
+  if(data.mfaToggleAllowed){
+   const toggle=document.createElement('button');toggle.type='button';toggle.className='ghost';toggle.textContent=a.mfaEnabled===false?'Enable MFA':'Disable MFA (test only)';
+   toggle.onclick=async()=>{
+    const enabled=a.mfaEnabled===false;
+    if(!await BHWDialog.confirm((enabled?'Enable':'Disable')+' email MFA for '+a.username+'? Existing sessions will be revoked. This setting only works in explicitly enabled staging.'))return;
+    toggle.disabled=true;try{
+     const reply=await action('adminResult',()=>call('/api/superadmin/admins/'+encodeURIComponent(a.adminId)+'/mfa','PATCH',{enabled}));
+     if(reply?.success)await listAdmins();
+    }finally{toggle.disabled=false}
+   };
+   row.appendChild(toggle);
+  }
+  container.appendChild(row);
  }
  if(!data.admins.length)container.textContent='No additional administrators.';
 }
