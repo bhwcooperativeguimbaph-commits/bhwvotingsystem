@@ -3,7 +3,7 @@
  const by=id=>document.getElementById(id),main=by('adminContent');
  if(!main)return;
  const mainSections=[...main.querySelectorAll(':scope > section')];
- const viewNames={dashboard:'Dashboard',registration:'Registration',setup:'Setup election',
+ const viewNames={dashboard:'Dashboard',monitoring:'Election monitoring',registration:'Registration',setup:'Setup election',
   history:'Election results & reports',members:'Members table',audit:'Audit logs',
   users:'Users & roles'};
  const views={};
@@ -13,6 +13,26 @@
  }
  const move=(id,view)=>{const x=by(id);if(x)views[view].appendChild(x)};
  move('adminDashboard','dashboard');
+ const monitoring=document.createElement('section');monitoring.id='monitoringPanel';
+ monitoring.innerHTML='<h2>Election monitoring</h2><p>Live aggregate participation only. Candidate results remain locked until publication.</p><p id="monitorStatus" role="status">Select this view to refresh.</p><div id="monitorMetrics" class="portal-meta"></div><button id="monitorRefresh" type="button" class="ghost">Refresh monitoring</button>';
+ views.monitoring.appendChild(monitoring);
+ let monitoringBusy=false;
+ async function refreshMonitoring(){
+  if(views.monitoring.hidden||document.hidden||monitoringBusy)return;
+  monitoringBusy=true;
+  try{
+   const response=await fetch('/api/admin/history',{credentials:'same-origin',cache:'no-store'});
+   if(!response.ok)throw Error('Monitoring unavailable');
+   const data=await response.json();const election=(data.elections||[]).find(e=>e.status==='Active'&&!e.ended);
+   const root=by('monitorMetrics');root.replaceChildren();
+   if(election){for(const [label,value] of [['Current election',election.title],['Recorded ballots',election.ballotsCast],['Eligible members',election.eligibleMembers??'Not ready'],['Turnout',election.turnoutPercent==null?'—':election.turnoutPercent+'%']]){const box=document.createElement('div'),small=document.createElement('small'),strong=document.createElement('strong');small.textContent=label;strong.textContent=String(value);box.append(small,strong);root.append(box)}}
+   by('monitorStatus').textContent=(election?'Updated: ':'No active election. Checked: ')+new Date().toLocaleTimeString('en-PH',{timeZone:'Asia/Manila'});
+  }catch(e){by('monitorStatus').textContent=e.message}finally{monitoringBusy=false}
+ }
+ by('monitorRefresh').onclick=refreshMonitoring;
+ window.addEventListener('bhw-view-changed',e=>{if(e.detail.view==='monitoring')refreshMonitoring()});
+ document.addEventListener('visibilitychange',refreshMonitoring);
+ setInterval(refreshMonitoring,15000);
  // Dashboard table summaries use the same aggregate-only, privacy-suppressed
  // endpoint as the charts: no identities, ballot choices or receipts exposed.
  const tableBox=document.createElement('div');tableBox.className='cols analytics-tables';
