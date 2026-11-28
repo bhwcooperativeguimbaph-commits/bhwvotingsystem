@@ -201,13 +201,12 @@ app.post('/api/admin/reset/verify',rateLimit,async(req,res)=>{
 app.post('/api/admin/login-password',rateLimit,async(req,res)=>{
   const {password,username}=req.body||{};
   if(typeof password!=='string'||password.length>256)return res.status(400).json({success:false,message:'Invalid credentials'});
-  if(!process.env.BREVO_API_KEY||!process.env.BREVO_FROM_EMAIL)
-   return res.status(503).json({success:false,message:'Brevo administrator MFA is not configured'});
   try{
     const result=await beginAdminLogin(connection.db,{
       username:typeof username==='string'?username:(process.env.INITIAL_SUPERADMIN_USERNAME||'superadmin'),
       password,
       deliverOtp:async(email,code)=>{
+        if(!process.env.BREVO_API_KEY||!process.env.BREVO_FROM_EMAIL)throw Error('Brevo administrator MFA is not configured');
         try{
           await sendBrevoEmail({to:email,subject:'BHW administrator verification',
            text:'Your verification code is '+code+'. It expires in five minutes.'});
@@ -228,6 +227,7 @@ app.post('/api/admin/login-password',rateLimit,async(req,res)=>{
       return res.status(503).json({success:false,message:'Admin verification temporarily unavailable',code:result.code});
     }
     res.set('Cache-Control','no-store');
+    if(result.mfaRequired===false&&result.token){cookie(res,result.token,8*3600000);return res.json({success:true,role:result.role,mfaRequired:false})}
     return res.json({success:false,mfaRequired:true,challenge:result.challenge,message:'Enter the verification code emailed to you.'});
   }catch(e){
     const category=e?.code===11000?'duplicate-key':e?.name==='MongoServerSelectionError'?'database-network':
@@ -344,10 +344,12 @@ app.get('/api/superadmin/admins',superadminOnly,async(req,res)=>{
  try{
   const admins=await connection.db.collection('admins').find(
    {role:'admin'},
-   {projection:{_id:0,adminId:1,username:1,fullName:1,email:1,status:1,createdAt:1},
+   {projection:{_id:0,adminId:1,username:1,fullName:1,email:1,status:1,createdAt:1,mfaEnabled:1},
     sort:{createdAt:-1},limit:100}).toArray();
   res.set('Cache-Control','no-store');
-  return res.json({success:true,admins});
+  const {stagingMfaToggleAllowed}=require('./database/sessions');
+  const mfaToggleAllowed=stagingMfaToggleAllowed(connection.db);
+  return res.json({success:true,mfaToggleAllowed,admins:admins.map(a=>({...a,mfaEnabled:!mfaToggleAllowed||a.mfaEnabled!==false}))});
  }catch(_){return res.status(503).json({success:false,message:'Administrator directory unavailable'})}
 });
 app.post('/api/superadmin/admins',superadminOnly,async(req,res)=>{
@@ -373,6 +375,18 @@ app.patch('/api/superadmin/admins/:adminId/status',superadminOnly,async(req,res)
   if(e?.code==='INVALID_ADMIN')return res.status(400).json({success:false,message:'Invalid administrator'});
   if(e?.code==='ADMIN_NOT_FOUND')return res.status(404).json({success:false,message:'Administrator not found'});
   return res.status(503).json({success:false,message:'Administrator status change unavailable'});
+ }
+});
+app.patch('/api/superadmin/admins/:adminId/mfa',superadminOnly,rateLimit,async(req,res)=>{
+ try{
+  const {updateAdminMfa}=require('./database/admin-users');
+  const result=await updateAdminMfa(connection,req.params.adminId,req.body?.enabled,{operatorId:req.staff.accountId});
+  res.set('Cache-Control','no-store');return res.json({success:true,...result});
+ }catch(e){
+  if(e.code==='MFA_POLICY_LOCKED')return res.status(403).json({success:false,message:'MFA is mandatory outside explicitly enabled staging'});
+  if(e.code==='INVALID_ADMIN')return res.status(400).json({success:false,message:'Invalid MFA setting'});
+  if(e.code==='ADMIN_NOT_FOUND')return res.status(404).json({success:false,message:'Administrator not found'});
+  return res.status(503).json({success:false,message:'MFA setting unavailable'});
  }
 });
 app.post('/api/superadmin/email-change/request',superadminOnly,rateLimit,async(req,res)=>{
