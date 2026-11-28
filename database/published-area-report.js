@@ -15,8 +15,8 @@ async function publishedAreaTurnout(db,electionId){
  const areas=await db.collection('voterParticipation').aggregate([
   {$match:{electionId,status:'Valid'}},
   {$lookup:{from:'members',localField:'memberId',foreignField:'memberId',as:'member'}},
-  {$unwind:'$member'},
-  {$group:{_id:'$member.area',votesCast:{$sum:1}}},
+  {$unwind:{path:'$member',preserveNullAndEmptyArrays:true}},
+  {$group:{_id:{$ifNull:['$areaAtVote','$member.area']},votesCast:{$sum:1}}},
   {$match:{votesCast:{$gte:3}}},
   {$sort:{_id:1}}
  ]).toArray();
@@ -24,7 +24,7 @@ async function publishedAreaTurnout(db,electionId){
   eligibleMembers:Number.isInteger(election.eligibleMembersSnapshot)?
    election.eligibleMembersSnapshot:null,
   areas:areas.filter(x=>typeof x._id==='string'&&Number.isInteger(x.votesCast)&&x.votesCast>=3).map(x=>({
-   area:x._id,votesCast:x.votesCast
+   area:x._id,votesCast:x.votesCast,percentage:report.ballotsCast>0?Math.round(x.votesCast/report.ballotsCast*10000)/100:0
   })),minimumPublishedAreaSize:3,publishedAt:report.publishedAt};
 }
 module.exports={publishedAreaTurnout};
