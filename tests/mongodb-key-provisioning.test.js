@@ -4,7 +4,7 @@ const {provisionElectionKeys}=require('../database/key-provisioning');
 const {confirmCustodianShare}=require('../database/custodian-confirmation');
 async function main(){
  const electionId='ELEC-00000000-0000-4000-8000-000000000001';
- const emails=['custodian-one@example.test','custodian-two@example.test'];
+ const emails=['custodian-one@example.test'];
  const sent=[],custodians=[];
  const e={electionId,status:'Active',startTime:new Date('2029-01-01'),keyProvisioningState:undefined,keyReservationId:undefined};
  const session={withTransaction:async fn=>fn(),endSession:async()=>{}};
@@ -38,25 +38,23 @@ async function main(){
  const connection={db,client:{startSession:()=>session}};
  const result=await provisionElectionKeys(connection,{electionId,emails,operatorId:'SUPERADMIN',now:new Date('2027-01-01'),
   deliver:async data=>{sent.push(data);return {messageId:'provider-'+sent.length}}});
- assert.equal(result.custodians,2);assert.equal(sent.length,2);assert.notEqual(sent[0].to,sent[1].to);
- assert.equal(custodians.length,2);assert.equal(e.keyProvisioningState,'Ready');
- assert.equal(e.sealedPrivateKey?.version,3);
+ assert.equal(result.custodians,1);assert.equal(sent.length,1);assert.equal(sent[0].to,emails[0]);
+ assert.equal(custodians.length,1);assert.equal(e.keyProvisioningState,'Ready');
+ assert.equal(e.sealedPrivateKey?.version,4);assert.equal(e.custodiansRequired,1);
  assert.ok(sent.every(m=>m.text.length<500),'New custodian emails must not contain huge tokens');
- assert.deepEqual(custodians.map(c=>c.providerMessageId),['provider-1','provider-2']);
+ assert.deepEqual(custodians.map(c=>c.providerMessageId),['provider-1']);
  assert.ok(custodians.every(c=>c.deliveryAcceptedAt instanceof Date));
  assert.equal(typeof e.ballotPublicKeyPem,'string');
  assert.equal(JSON.stringify(custodians).includes('BHW1.'),false);
  // Attach object IDs like real MongoDB documents for confirmation updates.
  for(let i=0;i<custodians.length;i++)custodians[i]._id=i+1;
- const phrase=/recovery phrase \(\d of 2\):\n([a-z]+(?: [a-z]+){11})/;
+ const phrase=/recovery phrase:\n([a-z]+(?: [a-z]+){11})/;
  const token1=sent[0].text.match(phrase)?.[1];
- const token2=sent[1].text.match(phrase)?.[1];
- assert.ok(token1&&token2,'Both messages must contain independent 12-word phrases');
+ assert.ok(token1,'The one message must contain a 12-word phrase');
  assert.equal(await confirmCustodianShare(db,{electionId,shareIndex:1,share:token1}),true);
- assert.notEqual(e.keyDeliveryConfirmed,true);
- assert.equal(await confirmCustodianShare(db,{electionId,shareIndex:2,share:token2}),true);
  assert.equal(e.keyDeliveryConfirmed,true);
  assert.equal(await confirmCustodianShare(db,{electionId,shareIndex:2,share:token1}),false);
- console.log('PASS: Two-recipient key provisioning and independent custodian confirmations');
+ await assert.rejects(provisionElectionKeys(connection,{electionId,emails:[...emails,'other@example.test']}),e=>e.code==='INVALID_CUSTODIANS');
+ console.log('PASS: Single-recipient key provisioning and receipt confirmation');
 }
 main().catch(e=>{console.error(e);process.exitCode=1});
