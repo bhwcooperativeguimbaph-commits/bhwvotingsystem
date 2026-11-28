@@ -32,3 +32,19 @@ for(const route of allowedRoutes){
  assert.ok(routes.includes("'"+route+"'"),'Missing MongoDB express route '+route);
 }
 console.log('PASS: All eight integrated pages, links, elements and static assets are consistent');
+
+// Password visibility must be served and permitted by the login CSP.
+{
+ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+ const server=fs.readFileSync(path.join(__dirname,'..','mongo-auth-preview.js'),'utf8');
+ const start=server.indexOf("app.get('/admin-auth-preview',");
+ const end=server.indexOf("\n});",start);
+ assert.ok(start>=0&&end>start);
+ assert.ok(server.slice(start,end).includes("script-src 'self' 'unsafe-inline';"),'Login CSP must allow the same-origin password toggle script');
+ assert.ok(server.includes("app.get('/js/password-visibility.js',"));
+ for(const file of ['admin-auth-preview.html','mongo-password-recovery.html','mongo-admin-console.html']){
+  const html=fs.readFileSync(path.join(__dirname,'..','public',file),'utf8');
+  assert.ok(html.includes('/js/password-visibility.js'));
+  assert.ok(html.includes('class="password-eye"'));
+ }
+}
