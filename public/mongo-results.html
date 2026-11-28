@@ -20,7 +20,7 @@
 <section id="report" hidden><h2 id="reportTitle">Election report</h2>
 <div class="portal-meta" style="margin:0"><div><small>Valid ballots</small><strong id="ballots">0</strong></div>
 <div><small>Published</small><strong id="published">—</strong></div></div>
-<div id="results"></div><p class="code" id="reportHash"></p>
+<div id="results"></div><h3>Recorded ballots by area</h3><p>Area participation as a share of all recorded ballots. Small groups are suppressed; candidate selections remain anonymous.</p><div id="publicAreaChart" class="area-chart" aria-live="polite"></div><p class="code" id="reportHash"></p>
 <button id="download" type="button">Download aggregate results (PDF)</button></section>
 <footer class="portal-footer">Published totals do not reveal voter-to-candidate choices. Verify all results against the election's signed-off finalization record.</footer>
 <script src="/js/report-integrity.js"></script>
@@ -100,7 +100,23 @@ async function display(){
    tbody.appendChild(tr);
   }table.appendChild(tbody);holder.appendChild(table);
   by('reportHash').textContent='Integrity hash: '+report.reportHash;
-  by('report').hidden=false;by('status').textContent='Published report SHA-256 matches the stored fingerprint. This does not independently certify the tally.';
+  by('report').hidden=false;
+  const areaRoot=by('publicAreaChart');areaRoot.replaceChildren();areaRoot.textContent='Loading published area participation…';
+  try{
+   const data=await get('/api/elections/'+encodeURIComponent(id)+'/published-area-report');
+   if(by('election').value!==id||current?.report.electionId!==id)return;
+   areaRoot.replaceChildren();
+   for(const row of data.report.areas){
+    const pct=report.ballotsCast>0?100*row.votesCast/report.ballotsCast:0;
+    const item=document.createElement('div');item.className='area-chart-row';
+    const label=document.createElement('span');label.textContent=row.area+' — '+row.votesCast+' ('+pct.toFixed(2)+'%)';
+    const track=document.createElement('div');track.className='area-track';
+    const fill=document.createElement('div');fill.className='area-fill';fill.style.height='100%';fill.style.width=Math.min(100,pct)+'%';
+    track.append(fill);item.append(label,track);areaRoot.append(item);
+   }
+   if(!data.report.areas.length)areaRoot.textContent='No publishable area data.';
+  }catch(_){areaRoot.textContent='Published area report unavailable.'}
+  by('status').textContent='Published report SHA-256 matches the stored fingerprint. This does not independently certify the tally.';
  }catch(e){by('status').textContent=e.message}
 }
 by('load').onclick=display;
