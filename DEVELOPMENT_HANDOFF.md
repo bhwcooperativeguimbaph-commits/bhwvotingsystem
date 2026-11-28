@@ -1,5 +1,5 @@
 # DEVELOPMENT_HANDOFF.md — BHW Voting System
-_Last updated: 2026-11-05 (Asia/Manila)_
+_Last updated: 2026-11-28 (Asia/Manila)_
 
 > **USER'S PERMANENT RULE:** Read [`WORKING_FEATURES_CHANGE_POLICY.md`](WORKING_FEATURES_CHANGE_POLICY.md) first. Never change anything already working unless the user specifically asks for it. Fix only the requested defect; preserve other behaviors.
 > **Read this file, `SPEC.md`, `README.md`, and the newest GitHub Actions results BEFORE editing code in a new chat.**
@@ -49,6 +49,13 @@ _Last updated: 2026-11-05 (Asia/Manila)_
 4. Update the dated session log below **on main** with changed files, commit identifiers, verification results, current blockers and next concrete step.
 
 ## Dated session log
+
+### 2026-11-28 — Separate development branch and optional staging MFA
+
+Owner authorized a separate development branch `development/v-next-20261128`; do not merge or deploy without approval. Existing `main` policy below is historical for the prior release. Branch includes the requested green theme, fixed areas, one-custodian v4 for new elections, legacy custody, separate session cookies, receipt click-only, area reports and monitoring. Syntax inspection was completed for 15 previously changed sources; complete CI and live acceptance remain unverified.
+
+New MFA policy commits: `846409e74628ce5a862dc00ed27058dddc7d143b`, `80e641f188f0f17f95c7dde8f364df6443438c0e`, `50fddb0d14a1a46f13e9a0da1c6206a526573a95`, `1c88bee0ec87fbaaed7769e6127ab4fd50fb34e5`, `822905ebc419139373018ef26228e55343f4a793`, `3717626f20bfc6e2dc7b6e335c1abdfa91bc53dc`. Only an active Super Admin can change ordinary administrator MFA in an isolated `_Staging` or `_Test` database with `ALLOW_STAGING_ADMIN_MFA_TOGGLE=true`. Defaults remain ON, production and Super Admin always enforce MFA. Changes revoke sessions and challenges and are audited; password-only sessions are rejected if either gate is no longer satisfied. Developer access must use a normal named admin created by Super Admin, with private credentials, no hidden account or bypass. No database account has been created. No real credentials or changes to production configuration. Next: execute complete CI, synchronize OpenAPI and perform approved synthetic browser acceptance; no real voting.
+
 
 ### 2026-11-05 (later owner screenshot follow-up) — In-row biometric replacement, 12-word custody, voting gate, archive, end-time errors
 
