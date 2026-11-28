@@ -823,7 +823,7 @@ paths:
           description: Service or MongoDB dependency unavailable
   /api/admin/reset/request:
     post:
-      summary: "Begin administrator password recovery without account enumeration"
+      summary: "Begin administrator password recovery with explicit unknown-account feedback"
       tags: [Public]
       x-required-role: "public-or-challenge"
       x-implementation-status: 'rehearsal-code; not live-approved'
@@ -844,6 +844,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StatusResponse'
+        '404':
+          description: Administrator account not found or inactive; no recovery challenge issued
+        '429':
+          description: Recovery cooldown or request rate limit
         '400':
           description: Invalid request or verification data
         '403':
