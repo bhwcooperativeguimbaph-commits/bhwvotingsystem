@@ -25,7 +25,7 @@ async function castEncryptedVote(connection,{memberId,choices,now=new Date()}){
     throw voteError('ENCRYPTION_UNAVAILABLE','Election eligibility snapshot is not ready');
    const member=await db.collection('members').findOne({
     memberId,status:'Active',createdAt:{$lte:election.eligibilityFrozenAt}
-   },{session,projection:{memberId:1}});
+   },{session,projection:{memberId:1,area:1}});
    if(!member)throw voteError('NOT_AUTHORIZED','Member is not eligible for this election');
    // Votes require an established election public key and frozen electorate;
    // possession-confirmation of private shares is only needed to release results.
@@ -42,6 +42,7 @@ async function castEncryptedVote(connection,{memberId,choices,now=new Date()}){
    // or receipt code to encrypted ballot contents.
    await db.collection('voterParticipation').insertOne({
     electionId:election.electionId,memberId,receiptCode:receiptNo,
+    areaAtVote:['Area 1','Area 2','Area 3'].includes(member.area)?member.area:null,
     status:'Valid',createdAt:now
    },{session});
    await db.collection('ballots').insertOne({
