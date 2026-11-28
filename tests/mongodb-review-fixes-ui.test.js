@@ -32,7 +32,7 @@ assert.match(admin,/function saveWizardCandidatesSoft\(/);
 assert.match(admin,/current\.some\(\(id,i\)=>id!==next\[i\]\)/);
 assert.doesNotMatch(admin,/>No election created\.</);
 assert.match(admin,/id="wizardCustodian1"/);
-assert.match(admin,/id="wizardCustodian2"/);
+assert.doesNotMatch(admin,/id="wizardCustodian2"/);
 assert.match(admin,/createdElectionId/);
 assert.match(admin,/\/provision-keys','POST',\{emails\}/);
 assert.match(admin,/await createImageBitmap\(file\)/);
