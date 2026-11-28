@@ -44,9 +44,9 @@ small{color:#52657a;display:block}
 
 <h1>Member registration</h1><p id="enrollmentIntro">Complete the member's information, then capture their face to register.</p>
 <form id="register">
-<label>First name <input id="firstName" required maxlength="60" autocomplete="off" placeholder="Required"></label>
-<label>Middle name <small>(optional)</small><input id="middleName" maxlength="60" autocomplete="off" placeholder="Optional"></label>
-<label>Last name <input id="lastName" required maxlength="60" autocomplete="off" placeholder="Required"></label>
+<label>First name <input id="firstName" pattern="[\p{L}\p{M} .’'\-]+" title="Letters only; spaces and name punctuation are allowed" required maxlength="60" autocomplete="off" placeholder="Required"></label>
+<label>Middle name <small>(optional)</small><input id="middleName" pattern="[\p{L}\p{M} .’'\-]+" title="Letters only; spaces and name punctuation are allowed" maxlength="60" autocomplete="off" placeholder="Optional"></label>
+<label>Last name <input id="lastName" pattern="[\p{L}\p{M} .’'\-]+" title="Letters only; spaces and name punctuation are allowed" required maxlength="60" autocomplete="off" placeholder="Required"></label>
 <label>Area <select id="area" required><option value="">Select area</option></select></label><button id="addArea" type="button" class="ghost">+ Add area</button><p id="areaStatus" role="status" aria-live="polite"></p>
 <dialog id="areaDialog" aria-labelledby="areaDialogTitle">
  <h2 id="areaDialogTitle">Add a member area</h2>
