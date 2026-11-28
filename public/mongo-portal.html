@@ -2,43 +2,76 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BHW Guimba Voting System | Secure Access</title>
-<meta name="description" content="Sign in securely to the BHW Guimba Cooperative Voting System.">
-<link rel="stylesheet" href="/css/mongo-portal.css">
+<meta name="description" content="Sign in to the BHW Guimba Cooperative Voting System.">
+<link rel="stylesheet" href="/css/mongo-portal.css?v=20261128-landing4">
+<style>body.public-home.access-home{--landing-green:#17663f;--landing-dark:#103c2c;--landing-ink:#17352a;--landing-muted:#536e60;background:#f4f8f4!important;color:var(--landing-ink);padding:0!important;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.access-home .landing-header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px max(24px,calc((100% - 1160px)/2));background:#17663f;color:white;box-shadow:0 3px 16px #103c2c16}
+.access-home .landing-brand{display:flex;align-items:center;gap:13px;text-decoration:none;color:white;line-height:1.35;font-size:17px;font-weight:750}
+.access-home .landing-brand small{display:block;color:#d3eadb;font-size:12px;font-weight:500;margin-top:3px}
+.access-home .landing-seal{width:52px;height:52px;border-radius:50%;object-fit:contain;background:#fff;flex-shrink:0;box-sizing:border-box;padding:3px}
+.access-home .landing-header-label{font-size:12px;font-weight:600;color:#e2f1e6}
+.access-home .landing-main{max-width:1160px;margin:auto;padding:clamp(24px,5vw,64px) 24px 30px;box-sizing:border-box}
+.access-home .landing-hero{display:grid;grid-template-columns:1.2fr .8fr;align-items:center;gap:clamp(24px,5vw,72px);padding:clamp(28px,5vw,60px);border-radius:24px;background:linear-gradient(125deg,#fff 25%,#edf6ed 100%);border:1px solid #dce9df;box-shadow:0 16px 48px #103c2c0b}
+.access-home .landing-kicker{display:inline-flex;align-items:center;gap:8px;background:#e4f1e6;color:#25673f;padding:7px 12px;border-radius:30px;font-size:11px;font-weight:750;letter-spacing:.06em}
+.access-home .landing-kicker:before{content:"";width:7px;height:7px;border-radius:50%;background:#2c8655}
+.access-home .landing-copy h1{font-size:clamp(2.5rem,5.5vw,4.55rem);line-height:1.04;margin:21px 0!important;letter-spacing:-.055em;color:#153b2b;font-weight:800}
+.access-home .landing-copy h1 em{color:#25814f;font-style:normal}
+.access-home .landing-copy>p{font-size:16px;line-height:1.75;color:var(--landing-muted);max-width:460px;margin:0}
+.access-home .landing-actions{display:flex;flex-wrap:wrap;gap:11px;margin-top:28px}
+.access-home .landing-actions a{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:50px;padding:12px 17px;box-sizing:border-box;border-radius:10px;background:#17663f;color:white;font-weight:700;font-size:14px;text-decoration:none;border:1px solid #17663f;transition:background .15s}
+.access-home .landing-actions a.secondary{background:#fff;color:#17663f;border-color:#bfd8c6}
+.access-home .landing-actions a:hover{background:#104d30;color:#fff}
+.access-home .landing-actions svg,.access-home .landing-feature svg{width:20px;height:20px;flex:0 0 20px}
+.access-home .landing-actions a:focus-visible,.access-home .landing-brand:focus-visible{outline:3px solid #70af85;outline-offset:4px}
+.access-home .landing-card{position:relative;overflow:hidden;min-height:320px;border-radius:22px;box-sizing:border-box;padding:30px;display:flex;flex-direction:column;gap:18px;background:linear-gradient(145deg,#17663f,#103c2c);color:white;box-shadow:0 20px 40px #103c2c22}
+.access-home .landing-card:after{content:"";position:absolute;pointer-events:none;right:-100px;bottom:-120px;width:300px;height:300px;border:1px solid #fff2;border-radius:50%;box-shadow:0 0 0 35px #fff1,0 0 0 70px #fff1}
+.access-home .landing-card>*{z-index:1;position:relative}
+.access-home .landing-card .landing-seal{width:82px;height:82px;padding:4px}
+.access-home .landing-card-label{color:#c6e3ce;font-size:10px;letter-spacing:.1em;font-weight:750;line-height:1.6}
+.access-home .landing-card h2{font-size:clamp(2rem,3vw,2.7rem);line-height:1.12;color:white;margin:8px 0 0!important;letter-spacing:-.04em}
+.access-home .landing-card p{color:#d2e9d8;font-size:13px;margin:0!important}
+.access-home .landing-card-footer{border-top:1px solid #ffffff35;padding-top:14px;font-size:11px;color:#d6e8db;font-weight:650;letter-spacing:.04em;margin-top:auto}
+.access-home .landing-features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:20px}
+.access-home .landing-feature{display:flex;align-items:flex-start;gap:12px;background:white;border:1px solid #dce8df;border-radius:14px;padding:19px;color:#24764a}
+.access-home .landing-feature-icon{display:grid;place-items:center;background:#e9f4eb;width:37px;height:37px;border-radius:9px;flex-shrink:0}
+.access-home .landing-feature strong{display:block;font-size:14px;color:#244435;margin-bottom:4px}
+.access-home .landing-feature p{font-size:12px;line-height:1.55;color:#61766b;margin:0}
+.access-home .landing-footer{max-width:1112px;margin:0 auto;padding:20px 24px 25px;border-top:1px solid #dce8df;color:#61766b;font-size:12px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+@media(max-width:780px){.access-home .landing-header{padding:14px 18px}.access-home .landing-header-label{display:none}.access-home .landing-main{padding:24px 16px}.access-home .landing-hero{grid-template-columns:1fr;padding:24px;gap:25px}.access-home .landing-card{min-height:270px}.access-home .landing-features{grid-template-columns:1fr}.access-home .landing-brand{font-size:15px}.access-home .landing-brand small{font-size:11px}}
+@media(max-width:420px){.access-home .landing-actions{display:grid;grid-template-columns:1fr}.access-home .landing-copy h1{font-size:2.65rem}.access-home .landing-card{padding:24px}.access-home .landing-seal{width:44px;height:44px}}
+@media(prefers-reduced-motion:reduce){.access-home .landing-actions a{transition:none}}</style>
 </head><body class="public-home access-home">
-<header class="portal-top access-header">
- <a class="portal-brand" href="/" aria-label="BHW Guimba Voting System home">
-  <span class="portal-emblem" aria-hidden="true"><img src="/assets/logo.svg" alt="" width="40" height="40"></span>
+<header class="landing-header">
+ <a class="landing-brand" href="/" aria-label="BHW Guimba Voting System home">
+  <img class="landing-seal" src="/assets/logo.svg?v=20261128-seal" alt="" width="52" height="52">
   <span>BHW Guimba Voting System<small>Guimba, Nueva Ecija</small></span>
  </a>
+ <span class="landing-header-label">COOPERATIVE ELECTION MANAGEMENT</span>
 </header>
-<main class="access-landing">
- <div class="portal-hero home-hero">
-  <div class="home-hero-copy">
-   <span class="status-chip">BHW Guimba Cooperative</span>
+<main class="landing-main">
+ <div class="landing-hero">
+  <div class="landing-copy">
+   <span class="landing-kicker">BHW GUIMBA COOPERATIVE</span>
    <h1>Your voice.<br><em>Your vote.</em><br>Our future.</h1>
-   <p>A secure and convenient way for members to take part in cooperative elections.</p>
-   <div class="portal-actions">
-    <a id="primaryLink" href="/member-preview">Member login <span aria-hidden="true">→</span></a>
-    <a class="secondary" href="/admin-auth-preview">Administrator login</a>
+   <p>A convenient way for cooperative members to participate in elections. Choose your access portal to continue.</p>
+   <div class="landing-actions">
+    <a id="primaryLink" href="/member-preview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a7 7 0 0 0-14 0v2"/><circle cx="13" cy="7" r="4"/><path d="m3 13 2 2 4-4"/></svg> Member login <span aria-hidden="true">→</span></a>
+    <a class="secondary" href="/admin-auth-preview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z"/><path d="m9 12 2 2 4-4"/></svg> Administrator login</a>
    </div>
-   <p class="home-hero-footnote">Choose your access portal to continue.</p>
   </div>
-  <div class="home-hero-art" aria-hidden="true">
-   <div class="home-vote-card">
-    <div class="home-vote-logo">G</div>
-    <span>GUIMBA BHW MULTIPURPOSE COOPERATIVE</span>
-    <h2>Every vote<br>matters.</h2>
-    <p>Secure. Private. Accountable.</p>
-    <div class="vote-card-bottom"><span>YOUR VOICE • YOUR FUTURE</span><span>✓</span></div>
-   </div>
+  <div class="landing-card">
+   <img class="landing-seal" src="/assets/logo.svg?v=20261128-seal" alt="Municipality of Guimba seal" width="82" height="82">
+   <span class="landing-card-label">GUIMBA BHW MULTIPURPOSE COOPERATIVE</span>
+   <h2>Every vote<br>matters.</h2>
+   <p>Participation. Privacy. Accountability.</p>
+   <div class="landing-card-footer">YOUR VOICE · YOUR FUTURE</div>
   </div>
  </div>
+ <div class="landing-features" aria-label="Voting system features">
+  <div class="landing-feature"><span class="landing-feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a7 7 0 0 0-14 0v2"/><circle cx="13" cy="7" r="4"/><path d="m3 13 2 2 4-4"/></svg></span><div><strong>Member verification</strong><p>Verify your identity before accessing the ballot.</p></div></div>
+  <div class="landing-feature"><span class="landing-feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><div><strong>Ballot privacy</strong><p>Ballot choices are kept separate from member identity.</p></div></div>
+  <div class="landing-feature"><span class="landing-feature-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="m9 12 2 2 4-4M9 17h6"/></svg></span><div><strong>Voting receipt</strong><p>View and download your receipt after voting.</p></div></div>
+ </div>
 </main>
-<footer class="portal-footer">© BHW Guimba Cooperative Voting System · Authorized access only.</footer>
-<script>
-'use strict';
-// This page is an access gateway; it never requests private sessions, ballots
-// or election metadata. Election details appear only after sign-in.
-document.querySelector('#primaryLink')?.addEventListener('click',()=>{});
-</script>
+<footer class="landing-footer"><span>© BHW Guimba Cooperative Voting System</span><span>Authorized access only.</span></footer>
 </body></html>
