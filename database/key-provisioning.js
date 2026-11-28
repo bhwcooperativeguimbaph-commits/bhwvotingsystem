@@ -6,9 +6,9 @@ const {createCustodianPackage}=require('./key-custody');
 const {sendBrevoEmail}=require('../services/brevo-email');
 function validEmail(s){return typeof s==='string'&&s.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)}
 async function provisionElectionKeys(connection,{electionId,emails,now=new Date(),deliver=sendBrevoEmail,operatorId}){
- if(!/^ELEC-[0-9a-f-]{36}$/i.test(electionId||'')||!Array.isArray(emails)||emails.length!==2||
-  !emails.every(validEmail)||emails[0].toLowerCase()===emails[1].toLowerCase())
-  throw Object.assign(new TypeError('Two distinct custodian email addresses required'),{code:'INVALID_CUSTODIANS'});
+ if(!/^ELEC-[0-9a-f-]{36}$/i.test(electionId||'')||!Array.isArray(emails)||emails.length!==1||
+  !emails.every(validEmail))
+  throw Object.assign(new TypeError('One valid custodian email address required'),{code:'INVALID_CUSTODIANS'});
  const {db,client}=connection;
  const reservationId=crypto.randomUUID();
  const reserved=await db.collection('elections').updateOne({
@@ -21,16 +21,16 @@ async function provisionElectionKeys(connection,{electionId,emails,now=new Date(
  try{
   const already=await db.collection('ballots').findOne({electionId},{projection:{ballotId:1}});
   if(already)throw new Error('Election already has ballots');
-  const pkg=createCustodianPackage();
+  const pkg=createCustodianPackage(1);
   // Only recipients possess their phrases. Provider acceptance does not
   // guarantee delivery. Confirmations are optional for voting, but recovery
   // of both real phrases is mandatory for post-election results publication.
   const deliveries=[];
-  for(let i=0;i<2;i++){
-   const receipt=await deliver({to:emails[i],subject:'BHW election key share '+(i+1)+' of 2',
+  for(let i=0;i<emails.length;i++){
+   const receipt=await deliver({to:emails[i],subject:'BHW election recovery phrase',
     text:'Election: '+electionId+'\nKey fingerprint: '+pkg.fingerprint+
-     '\nYour private 12-word BHW custodian recovery phrase ('+(i+1)+' of 2):\n'+pkg.shares[i]+
-     '\nKeep these 12 words private and in order. This is NOT a cryptocurrency wallet seed. Two separate valid phrases are required to publish election results.'});
+     '\nYour private 12-word BHW custodian recovery phrase:\n'+pkg.shares[i]+
+     '\nKeep these 12 words private and in order. This is NOT a cryptocurrency wallet seed. This phrase is required to publish results after voting closes.'});
    deliveries.push({providerMessageId:typeof receipt?.messageId==='string'?
     receipt.messageId:null,deliveryAcceptedAt:new Date()});
   }
@@ -54,7 +54,7 @@ async function provisionElectionKeys(connection,{electionId,emails,now=new Date(
      electionId,keyReservationId:reservationId,keyProvisioningState:'Initializing',
      ballotPublicKeyPem:{$exists:false}
     },{$set:{ballotPublicKeyPem:pkg.publicKeyPem,keyFingerprint:pkg.fingerprint,
-     sealedPrivateKey:pkg.sealedPrivateKey,
+     sealedPrivateKey:pkg.sealedPrivateKey,custodiansRequired:1,
      keyProvisioningState:'Ready',eligibleMembersSnapshot,eligibilityFrozenAt:now,updatedAt:new Date()},
      $unset:{keyReservationId:''}},{session});
     if(result.modifiedCount!==1)throw new Error('Election reservation changed');
@@ -66,7 +66,7 @@ async function provisionElectionKeys(connection,{electionId,emails,now=new Date(
    },{writeConcern:{w:'majority'}});
   }finally{await session.endSession()}
   succeeded=true;
-  return {electionId,custodians:2,keyFingerprint:pkg.fingerprint};
+  return {electionId,custodians:1,keyFingerprint:pkg.fingerprint};
  }finally{
   if(!succeeded){
    // Invalidate any partially mailed shares by not registering their hashes.
