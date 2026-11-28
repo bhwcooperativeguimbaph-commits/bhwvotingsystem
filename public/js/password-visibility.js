@@ -15,7 +15,7 @@
  }
  document.addEventListener('click',event=>{
   const button=event.target.closest?.('.password-eye[aria-controls]');
-  if(!button)return;
+  if(!button){if(event.target.closest?.('#createAdmin'))hideAll();return}
   const field=document.getElementById(button.getAttribute('aria-controls'));
   if(!field||!button.closest('.password-field')?.contains(field))return;
   setVisible(button,field,field.type==='password');
