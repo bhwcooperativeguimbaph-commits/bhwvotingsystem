@@ -12,12 +12,14 @@ const xor=(a,b)=>{
  for(let i=0;i<out.length;i++)out[i]=a[i]^b[i];
  return out;
 };
-function deriveKey(material,publicKeyPem){
+function deriveKey(material,publicKeyPem,version=3){
  const salt=crypto.createHash('sha256').update(publicKeyPem).digest();
  return Buffer.from(crypto.hkdfSync('sha256',material,salt,
-  Buffer.from('BHW-2of2-election-wrap-v3','utf8'),32));
+  Buffer.from(version===4?'BHW-1of1-election-wrap-v4':'BHW-2of2-election-wrap-v3','utf8'),32));
 }
-function createCustodianPackage(){
+function createCustodianPackage(count=2){
+ if(![1,2].includes(count))throw new TypeError('Invalid custodian count');
+ const version=count===1?4:3;
  const {publicKey,privateKey}=crypto.generateKeyPairSync('rsa',{modulusLength:3072});
  const publicKeyPem=publicKey.export({type:'spki',format:'pem'});
  const privateDer=privateKey.export({type:'pkcs8',format:'der'});
@@ -26,15 +28,15 @@ function createCustodianPackage(){
  let wrapKey=null;
  try{
   const fingerprint=digest(publicKeyPem).slice(0,20);
-  wrapKey=deriveKey(secret,publicKeyPem);
+  wrapKey=deriveKey(secret,publicKeyPem,version);
   const iv=crypto.randomBytes(12),cipher=crypto.createCipheriv('aes-256-gcm',wrapKey,iv);
   cipher.setAAD(Buffer.from(publicKeyPem,'utf8'));
   const ciphertext=Buffer.concat([cipher.update(privateDer),cipher.final()]);
-  const sealedPrivateKey={version:3,algorithm:'aes-256-gcm',
+  const sealedPrivateKey={version,algorithm:'aes-256-gcm',
    kdf:'hkdf-sha256',iv:iv.toString('base64url'),
    tag:cipher.getAuthTag().toString('base64url'),
    ciphertext:ciphertext.toString('base64url')};
-  const shares=[entropyToWords(shareA),entropyToWords(shareB)];
+  const shares=count===1?[entropyToWords(secret)]:[entropyToWords(shareA),entropyToWords(shareB)];
   return {publicKeyPem,fingerprint,sealedPrivateKey,shares,
    shareHashes:shares.map(digest)};
  }finally{
@@ -43,12 +45,13 @@ function createCustodianPackage(){
  }
 }
 function orderCustodianShares(shares,expectedHashes,sealedPrivateKey){
- if(!Array.isArray(shares)||shares.length!==2||!Array.isArray(expectedHashes)||
-    expectedHashes.length!==2||shares.some(s=>typeof s!=='string'))
+ const count=sealedPrivateKey?.version===4?1:2;
+ if(!Array.isArray(shares)||shares.length!==count||!Array.isArray(expectedHashes)||
+    expectedHashes.length!==count||shares.some(s=>typeof s!=='string'))
   throw new TypeError('Two custodian shares required');
- const v3=sealedPrivateKey?.version===3;
+ const v3=[3,4].includes(sealedPrivateKey?.version);
  const entries=shares.map(s=>v3?normalizeWords(s):s.trim());
- const found=[null,null];
+ const found=Array(count).fill(null);
  for(const s of entries){
   const hash=digest(s),index=expectedHashes.indexOf(hash);
   if(index<0||found[index]!==null)throw new Error('Invalid or repeated custodian share');
@@ -58,19 +61,20 @@ function orderCustodianShares(shares,expectedHashes,sealedPrivateKey){
  return found;
 }
 function reconstructElectionPrivateKey(publicKeyPem,shares,expectedHashes,sealedPrivateKey){
- if(typeof publicKeyPem!=='string'||!Array.isArray(shares)||shares.length!==2||
-    !Array.isArray(expectedHashes)||expectedHashes.length!==2)
+ const count=sealedPrivateKey?.version===4?1:2;
+ if(typeof publicKeyPem!=='string'||!Array.isArray(shares)||shares.length!==count||
+    !Array.isArray(expectedHashes)||expectedHashes.length!==count)
   throw new TypeError('Two custodian shares required');
  const fingerprint=digest(publicKeyPem).slice(0,20);
  let der=null,keyMaterial=null,wrapKey=null;
  const decoded=[];
  try{
   const ordered=orderCustodianShares(shares,expectedHashes,sealedPrivateKey);
-  if(sealedPrivateKey?.version===3){
+  if([3,4].includes(sealedPrivateKey?.version)){
    if(sealedPrivateKey.algorithm!=='aes-256-gcm'||sealedPrivateKey.kdf!=='hkdf-sha256')
     throw new Error('Invalid wrapped election key');
    for(const s of ordered)decoded.push(wordsToEntropy(s));
-   keyMaterial=xor(decoded[0],decoded[1]);wrapKey=deriveKey(keyMaterial,publicKeyPem);
+   keyMaterial=count===1?Buffer.from(decoded[0]):xor(decoded[0],decoded[1]);wrapKey=deriveKey(keyMaterial,publicKeyPem,sealedPrivateKey.version);
   }else{
    for(let i=0;i<2;i++){
     const token=ordered[i],prefix='BHW'+(i+1)+'.'+fingerprint+'.';
